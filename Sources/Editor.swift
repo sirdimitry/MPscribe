@@ -83,7 +83,7 @@ struct Editor: View {
                         }.padding(20)
                     }
                 } else {
-                    ListeningText(draft: draft, playback: playback, id: job.id)
+                    ListeningText(draft: draft, playback: playback, job: job)
                 }
             }
         }

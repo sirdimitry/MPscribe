@@ -12,7 +12,23 @@ import AVFoundation
 
     var milliseconds: Int { Int((audio?.currentTime ?? 0) * 1000) }
 
+    private var pendingTime: Double = 0
+    var duration: Double { audio?.duration ?? 0 }
+
+    func seek(_ job: Job, to seconds: Double) {
+        if current != job.id { toggle(job) }
+        guard current == job.id else { return }
+        pendingTime = max(0, seconds)
+        if let audio {
+            audio.currentTime = min(pendingTime, max(0, duration - 0.05))
+            playing = audio.play()
+        } else {
+            playing = true
+        }
+    }
+
     func stop() {
+        pendingTime = 0
         token = UUID()
         if let decoder, decoder.isRunning { decoder.terminate() }
         decoder = nil
@@ -67,6 +83,7 @@ import AVFoundation
                 return
             }
             audio = player
+            player.currentTime = min(pendingTime, max(0, duration - 0.05))
             if playing { playing = player.play() }
             while token == id {
                 try? await Task.sleep(for: .milliseconds(120))

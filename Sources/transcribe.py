@@ -12,13 +12,13 @@ os.environ["PATH"] = str(ffmpeg.parent) + os.pathsep + os.defpath
 import soundfile as sf
 
 
-def progress(stage, fraction=None):
+def progress(stage, fraction=None, duration=None):
     target = os.environ.get("MPSCRIBE_PROGRESS")
     if target:
         path = Path(target)
         temp = path.with_suffix(".writing")
         try:
-            temp.write_text(json.dumps(dict(stage=stage, fraction=fraction)))
+            temp.write_text(json.dumps(dict(stage=stage, fraction=fraction, duration=duration)))
             temp.replace(path)
         except OSError:
             pass
@@ -41,6 +41,14 @@ def token_words(tokens, duration):
 
 def recognize(wav, model):
     progress("Загрузка модели")
+    duration = sf.info(wav).duration
+    fraction = 0.0
+
+    def report(value):
+        nonlocal fraction
+        fraction = max(fraction, min(float(value), 1.0))
+        progress("Распознавание", fraction, duration)
+
     root = Path("models") / model
     if not root.is_dir():
         raise FileNotFoundError("Нет локальной модели " + model)
@@ -51,17 +59,36 @@ def recognize(wav, model):
 
         def next_chunk(end, total):
             nonlocal completed
-            progress("Распознавание", completed / total if completed else None)
+            report(completed / total)
             completed = min(end, total)
 
-        progress("Распознавание")
+        report(0)
         result = engine.transcribe(wav, chunk_duration=90, overlap_duration=15, chunk_callback=next_chunk)
+        report(1)
         return token_words(((t.start, t.end, t.text) for t in result.tokens), sf.info(wav).duration)
     if model == "whisper":
         import mlx_whisper
         samples, _ = sf.read(wav, dtype="float32")
-        progress("Распознавание Whisper")
-        result = mlx_whisper.transcribe(samples, path_or_hf_repo=str(root), language="ru", temperature=0.0, word_timestamps=True)
+        # MLX advances its frame counter after each decoded window.
+        import importlib
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        module = importlib.import_module("mlx_whisper.transcribe")
+
+        class Frames(module.tqdm.tqdm):
+            def __init__(self, *args, **kwargs):
+                kwargs["disable"] = True
+                self.processed = 0
+                super().__init__(*args, **kwargs)
+
+            def update(self, n=1):
+                self.processed += n
+                report(self.processed / max(1, self.total))
+
+        report(0)
+        with patch.object(module, "tqdm", SimpleNamespace(tqdm=Frames)):
+            result = mlx_whisper.transcribe(samples, path_or_hf_repo=str(root), language="ru", temperature=0.0, word_timestamps=True)
+        report(1)
         return [(w["start"], w["end"], w["word"]) for s in result["segments"] for w in s["words"]]
 
     import sherpa_onnx
@@ -76,12 +103,12 @@ def recognize(wav, model):
         model_type="nemo_transducer", feature_dim=64, num_threads=4)
     words = []
     with sf.SoundFile(wav) as audio:
-        progress("Распознавание", 0)
+        report(0)
         for index, chunk in enumerate(audio.blocks(blocksize=25*16000, dtype="float32")):
             stream = rec.create_stream()
             stream.accept_waveform(16000, chunk)
             rec.decode_stream(stream)
-            progress("Распознавание", min(audio.tell() / audio.frames, 1))
+            report(audio.tell() / audio.frames)
             result = stream.result
             offset = index*25
             pieces = [(offset+t, None, token) for t, token in zip(result.timestamps, result.tokens)]

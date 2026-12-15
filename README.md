@@ -33,7 +33,7 @@ Linked recordings are cached locally for replay. TXT files go to Documents/MPScr
 
 ## Install from a DMG
 
-On Apple Silicon with macOS 14 or later, open the locally built `MPScribe-0.6.0-arm64.dmg`, drag MPScribe into Applications, then launch it there. Download a model from the catalog. Python and FFmpeg are bundled. No Terminal commands are required. The local build has an ad hoc signature and no Apple notarization. Gatekeeper may block launch.
+On Apple Silicon with macOS 14 or later, open the locally built `MPScribe-0.6.1-arm64.dmg`, drag MPScribe into Applications, then launch it there. Download a model from the catalog. Python and FFmpeg are bundled. No Terminal commands are required. The local build has an ad hoc signature and no Apple notarization. Gatekeeper may block launch.
 
 ## Developer build
 

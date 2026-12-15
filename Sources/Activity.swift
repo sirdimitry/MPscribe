@@ -3,6 +3,12 @@ import SwiftUI
 struct WorkStatus: Codable, Equatable {
     var stage: String
     var fraction: Double?
+    var duration: Double?
+
+    static func clock(_ seconds: Double) -> String {
+        let n = Int(max(0, seconds).rounded())
+        return String(format: "%d:%02d", n / 60, n % 60)
+    }
 
     @MainActor static func observe(_ worker: Process, update: @escaping @MainActor (WorkStatus) -> Void) -> Task<Void, Never> {
         let path = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
@@ -33,8 +39,10 @@ struct ActivityLine: View {
             if let value = status.fraction {
                 ProgressView(value: value).frame(width: 120)
                 Text(value, format: .percent.precision(.fractionLength(0))).monospacedDigit()
-            } else {
-                ProgressView().progressViewStyle(.linear).frame(width: 120)
+                if let total = status.duration {
+                    Text("Обработано " + WorkStatus.clock(total * value) + " · осталось " + WorkStatus.clock(total * (1 - value)))
+                        .monospacedDigit().lineLimit(1)
+                }
             }
         }.accessibilityElement(children: .combine)
     }
@@ -47,7 +55,7 @@ struct QueueFooter: View {
             if let job = queue.jobs.first(where: \.running) {
                 Text(job.source.lastPathComponent).lineLimit(1).truncationMode(.middle)
                 Spacer()
-                ActivityLine(status: queue.activity)
+                ActivityLine(status: queue.activity).layoutPriority(1)
             } else if let model = Engine.allCases.first(where: { queue.states[$0] == .downloading || queue.states[$0] == .checking }) {
                 Text(model.title)
                 ActivityLine(status: WorkStatus(stage: queue.states[model]?.rawValue ?? "Проверка"))

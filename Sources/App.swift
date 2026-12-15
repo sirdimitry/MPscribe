@@ -27,7 +27,7 @@ import SwiftUI
                 List(queue.jobs, selection: $queue.selection) { job in
                     HStack {
                         if job.running {
-                            ProgressView().controlSize(.small)
+                            Image(systemName: "waveform")
                         } else {
                             Image(systemName: job.pending ? "clock" : job.output == nil ? "exclamationmark.triangle" : "checkmark.circle")
                         }
@@ -36,6 +36,15 @@ import SwiftUI
                                 Text(job.source.lastPathComponent).lineLimit(1).truncationMode(.middle)
                                 Spacer(minLength: 0)
                                 PlayControl(job: job, queue: queue)
+                            }
+                            if playback.current == job.id {
+                                TimelineView(.periodic(from: .now, by: 0.15)) { _ in
+                                    let total = playback.duration
+                                    let elapsed = Double(playback.milliseconds) / 1000
+                                    ProgressView(value: min(1, elapsed / max(total, 0.001)))
+                                        .tint(queue.selection.contains(job.id) ? Color.primary : Color.blue)
+                                        .accessibilityLabel("Позиция воспроизведения")
+                                }
                             }
                             Text(job.model.title + " · " + (job.running ? queue.activity.stage : status(job))).font(.caption).foregroundStyle(.secondary)
                         }

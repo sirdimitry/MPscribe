@@ -47,9 +47,28 @@ extension Draft {
 struct ListeningText: NSViewRepresentable {
     let draft: Draft
     let playback: Playback
-    let id: UUID
+    let job: Job
 
-    final class Coordinator {
+    final class Coordinator: NSObject {
+        var job: Job?
+        var playback: Playback?
+
+        @MainActor @objc func clicked(_ click: NSClickGestureRecognizer) {
+            guard let job, let playback, let view = click.view as? NSTextView,
+                  let layout = view.layoutManager, let container = view.textContainer,
+                  !marks.isEmpty, view.selectedRange().length == 0 else { return }
+            var point = click.location(in: view)
+            point.x -= view.textContainerOrigin.x
+            point.y -= view.textContainerOrigin.y
+            let glyph = layout.glyphIndex(for: point, in: container)
+            guard glyph < layout.numberOfGlyphs,
+                  layout.lineFragmentUsedRect(forGlyphAt: glyph, effectiveRange: nil).contains(point) else { return }
+            let index = layout.characterIndexForGlyph(at: glyph)
+            if let mark = marks.first(where: { NSMaxRange($0.range) > index }) ?? marks.last {
+                playback.seek(job, to: Double(mark.start) / 1000)
+            }
+        }
+
         var marks = [WordMark]()
         var draft: Draft?
         var active: NSRange?
@@ -67,10 +86,13 @@ struct ListeningText: NSViewRepresentable {
         scroll.drawsBackground = false
         view.textContainerInset = NSSize(width: 24, height: 24)
         let state = context.coordinator
+        let click = NSClickGestureRecognizer(target: state, action: #selector(Coordinator.clicked(_:)))
+        click.delaysPrimaryMouseButtonEvents = false
+        view.addGestureRecognizer(click)
         state.timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak view, weak state] _ in
             MainActor.assumeIsolated {
                 guard let view, let state, let manager = view.layoutManager else { return }
-                let time = playback.current == id ? playback.milliseconds : -1
+                let time = playback.current == state.job?.id ? playback.milliseconds : -1
                 var lo = 0
                 var hi = state.marks.count
                 while lo < hi {
@@ -95,6 +117,8 @@ struct ListeningText: NSViewRepresentable {
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
         let state = context.coordinator
+        state.job = job
+        state.playback = playback
         guard state.draft != draft, let view = scroll.documentView as? NSTextView else { return }
         state.draft = draft
         state.active = nil
