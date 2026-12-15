@@ -7,11 +7,11 @@ Local audio and video transcription for Apple silicon Macs. Choose a model, drop
 ## Alpha 0.1
 
 - Queue multiple files with drag and drop or **⌘O**.
-- Choose GigaAM v4 for Russian speech, Whisper large-v3-turbo in Russian mode, or multilingual Parakeet TDT 0.6B v3.
+- Choose a model for each batch of files.
 - Open the exported TXT or reveal it in Finder. Repeated exports get numbered filenames.
 - Remove selected waiting or finished tasks with Delete. The source files and exports stay on disk.
 
-The queue lives in memory. GigaAM currently produces lowercase text without punctuation. Paragraph breaks are approximate.
+The queue lives in memory. Paragraph breaks are approximate.
 
 ## Developer build
 
@@ -29,6 +29,26 @@ open build/MPScribe.app
 
 Keep the app in the build directory for this alpha. It uses the local Python environment and model files under benchmarks. Installation downloads dependencies and model weights. Transcription runs offline.
 
+## Local benchmarks
+
+Apple M3 Max · 36 GB · 3 recordings · 9 runs. Transcription time in seconds after model loading and audio preparation.
+
+| Model | 1:12 | 4:39 | 8:32 |
+|---|---:|---:|---:|
+| GigaAM v4 RNN-T | 0.95 | 3.73 | 6.92 |
+| Parakeet TDT 0.6B v3 | 1.31 | 4.42 | 10.15 |
+| Whisper large-v3-turbo | 1.79 | 7.62 | 15.48 |
+
+Word sequence similarity across five transcripts of the 8:32 recording. Accuracy against a verified transcript was not measured.
+
+| Model | Premiere Pro | Buzz |
+|---|---:|---:|
+| GigaAM v4 RNN-T | 70.7% | 73.5% |
+| Parakeet TDT 0.6B v3 | 67.0% | 71.3% |
+| Whisper large-v3-turbo | 64.5% | 78.8% |
+
 ## Planned features
 
 Model management, speaker separation, side-by-side comparison, and a standalone DMG are on the [roadmap](ROADMAP.md). Optional Adobe Premiere Pro features will require each user to have their own active Creative Cloud subscription that includes Premiere Pro.
+
+For Russian-language audio and video, MPScribe includes GigaAM v4, a model developed in Russia that handled interviews well in our tests. The current build produces lowercase text without punctuation. This alpha also configures Whisper for Russian, while Parakeet supports multiple languages.
