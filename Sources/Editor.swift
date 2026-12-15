@@ -2,6 +2,7 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct Editor: View {
+    @EnvironmentObject var playback: Playback
     let job: Job
     let url: URL
     @ObservedObject var queue: JobQueue
@@ -42,7 +43,7 @@ struct Editor: View {
                 if error == nil { ProgressView() }
             } else {
                 HStack {
-                    Button("Сравнить") { comparing = true }
+                    Button("Сравнить") { playback.pause(); comparing = true }
                     Toggle("Править", isOn: $editing).toggleStyle(.button)
                     Spacer()
                     Menu("Экспорт") {
@@ -82,10 +83,7 @@ struct Editor: View {
                         }.padding(20)
                     }
                 } else {
-                    ScrollView {
-                        Text(draft.render("txt")).lineSpacing(6).textSelection(.enabled)
-                            .frame(maxWidth: 680, alignment: .leading).padding(28)
-                    }
+                    ListeningText(draft: draft, playback: playback, id: job.id)
                 }
             }
         }

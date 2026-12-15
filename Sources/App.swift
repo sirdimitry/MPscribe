@@ -1,6 +1,7 @@
 import SwiftUI
 
 @main struct MPScribe: App {
+    @StateObject private var playback = Playback()
     @StateObject private var queue = JobQueue()
     @AppStorage("engine") var model = Engine.giga
     @AppStorage("outputDirectory") var folder = ""
@@ -31,10 +32,21 @@ import SwiftUI
                             Image(systemName: job.pending ? "clock" : job.output == nil ? "exclamationmark.triangle" : "checkmark.circle")
                         }
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(job.source.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                            HStack(spacing: 6) {
+                                Text(job.source.lastPathComponent).lineLimit(1).truncationMode(.middle)
+                                Spacer(minLength: 0)
+                                PlayControl(job: job, queue: queue)
+                            }
                             Text(job.model.title + " · " + (job.running ? queue.activity.stage : status(job))).font(.caption).foregroundStyle(.secondary)
                         }
                     }.padding(.vertical, 5)
+                }
+                .onKeyPress(.space, phases: .down) { press in
+                    guard press.modifiers.isEmpty, queue.selection.count == 1,
+                          let job = queue.jobs.first(where: { queue.selection.contains($0.id) }),
+                          job.available else { return .ignored }
+                    playback.toggle(job)
+                    return .handled
                 }
                 .onDeleteCommand { queue.remove() }
                 .navigationTitle("Очередь")
@@ -76,6 +88,11 @@ import SwiftUI
                     Button(action: addFiles) { Label("Добавить файлы", systemImage: "plus") }
                 }
             }
+            .environmentObject(playback)
+            .onChange(of: queue.selection) { _, selected in
+                if let id = playback.current, selected != [id] { playback.stop() }
+            }
+            .onDisappear { playback.stop() }
             .background(LinkPaste { links in
                 linkInput = links
                 inspectPaste = true

@@ -69,7 +69,10 @@ def make_cues(words, turns, duration):
         else:
             if last:
                 last["end"] = min(last["end"], start)
-            cues.append(dict(start=start, end=end, text=text, speaker=speaker))
+            cues.append(dict(start=start, end=end, text=text, speaker=speaker, timings=[]))
+        cues[-1]["timings"].append(dict(start=start, end=end))
+    for cue in cues:
+        cue["original"] = cue["text"]
     if not cues:
         raise ValueError("Речь не обнаружена")
     return cues

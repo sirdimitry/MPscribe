@@ -4,6 +4,8 @@
 
 Local audio and video transcription for Apple silicon Macs. Choose a model, drop files into the queue, and read the result in the same window. MPScribe saves a UTF-8 text file beside each recording or in a folder of your choice.
 
+![MPScribe](docs/mpscribe.png)
+
 ## Alpha 0.5
 
 - Queue multiple files with drag and drop or **⌘O**.

@@ -1,10 +1,17 @@
 import Foundation
 
+struct WordTiming: Codable, Equatable {
+    let start: Int
+    let end: Int
+}
+
 struct Cue: Codable, Equatable {
     var start: Int
     var end: Int
     var text: String
     var speaker: String
+    var timings: [WordTiming]?
+    var original: String?
 }
 
 struct Draft: Codable, Equatable {
