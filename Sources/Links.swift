@@ -29,7 +29,7 @@ struct LinkPreview: Decodable, Identifiable {
 
     static func inspect(_ links: [String], home: URL) throws -> [LinkPreview] {
         let process = Process()
-        process.executableURL = home.appendingPathComponent("runtime/bin/python")
+        Runtime.configure(process)
         process.arguments = ["-B", Bundle.main.resourceURL!.appendingPathComponent("links.py").path]
         let input = Pipe()
         let output = Pipe()

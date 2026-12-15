@@ -80,7 +80,7 @@ enum Installation: String {
     private func worker(_ script: String, _ arguments: [String]) -> Process {
         let process = Process()
         process.currentDirectoryURL = Self.home
-        process.executableURL = Self.home.appendingPathComponent("runtime/bin/python")
+        Runtime.configure(process)
         let path = Bundle.main.resourceURL!.appendingPathComponent(script).path
         process.arguments = ["-B", path] + arguments
         return process

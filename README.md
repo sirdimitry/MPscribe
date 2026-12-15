@@ -6,7 +6,7 @@ Local audio and video transcription for Apple silicon Macs. Choose a model, drop
 
 ![MPScribe](docs/mpscribe.png)
 
-## Alpha 0.5
+## Alpha 0.6
 
 - Queue multiple files with drag and drop or **⌘O**.
 - Choose a model for each batch of files.
@@ -31,6 +31,10 @@ Paste one or more public links directly into the main window with **⌘V**. Use 
 
 Linked recordings are cached locally for replay. TXT files go to Documents/MPScribe or your chosen output folder. The status bar shows the current operation and queue counts. A percentage appears when the engine reports measurable progress.
 
+## Install from a DMG
+
+On Apple Silicon with macOS 14 or later, open the locally built `MPScribe-0.6.0-arm64.dmg`, drag MPScribe into Applications, then launch it there. Download a model from the catalog. Python and FFmpeg are bundled. No Terminal commands are required. The local build has an ad hoc signature and no Apple notarization. Gatekeeper may block launch.
+
 ## Developer build
 
 Requires an Apple silicon Mac, macOS 14 or later, Xcode Command Line Tools and uv. These commands use `~/Documents/MPscribe`. Skip cloning if you already have the project.
@@ -50,8 +54,14 @@ To reopen the built app, run
 ```sh
 open "$HOME/Documents/MPscribe/build/MPScribe.app"
 ```
+Package the built app as a DMG
 
-Download the models you need from the model catalog. Downloads resume automatically and files are verified with SHA-256. The Python runtime, models and queue live in ~/Library/Application Support/MPScribe. The build includes FFmpeg. Transcription runs offline.
+```sh
+cd "$HOME/Documents/MPscribe" && bash packaging/dmg.sh
+```
+
+
+Download the models you need from the model catalog. Downloads resume automatically and files are verified with SHA-256. Models and the queue live in ~/Library/Application Support/MPScribe. The build includes FFmpeg. Transcription runs offline.
 
 ## Local benchmarks
 
@@ -71,8 +81,8 @@ Word sequence similarity across five transcripts of the 8:32 recording. Accuracy
 | Parakeet TDT 0.6B v3 | 67.0% | 71.3% |
 | Whisper large-v3-turbo | 64.5% | 78.8% |
 
-## Planned features
+## Adobe Premiere Pro
 
-A standalone DMG is on the [roadmap](ROADMAP.md). Optional Adobe Premiere Pro features require each user to have their own active Creative Cloud subscription that includes Premiere Pro.
+Optional Adobe Premiere Pro features require each user to have their own active Creative Cloud subscription that includes Premiere Pro.
 
 For Russian-language audio and video, MPScribe includes GigaAM v4, a model developed in Russia that handled interviews well in our tests. The original RNN-T variant outputs lowercase text without punctuation. This alpha also configures Whisper for Russian, while Parakeet supports multiple languages.

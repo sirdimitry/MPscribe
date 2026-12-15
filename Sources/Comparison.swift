@@ -81,7 +81,7 @@ import AVFoundation
         let script = Bundle.main.resourceURL!.appendingPathComponent("compare.py")
         let snapshot = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         worker.currentDirectoryURL = home
-        worker.executableURL = home.appendingPathComponent("runtime/bin/python")
+        Runtime.configure(worker)
         let external = premiere == nil ? "adobe" : "premiere"
         worker.arguments = ["-B", script.path, (premiere ?? job.source).path,
                             model?.rawValue ?? external, snapshot.path, String(index)]
