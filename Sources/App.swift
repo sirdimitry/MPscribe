@@ -6,6 +6,10 @@ import SwiftUI
     @AppStorage("outputDirectory") var folder = ""
 
     @State private var showModels = false
+    @State private var showLinks = false
+    @State private var linkInput = ""
+
+    func addLinks() { showLinks = true }
 
     func addFiles() {
         let panel = NSOpenPanel()
@@ -27,7 +31,7 @@ import SwiftUI
                         }
                         VStack(alignment: .leading, spacing: 4) {
                             Text(job.source.lastPathComponent).lineLimit(1).truncationMode(.middle)
-                            Text(job.model.title + " · " + status(job)).font(.caption).foregroundStyle(.secondary)
+                            Text(job.model.title + " · " + (job.running ? queue.activity.stage : status(job))).font(.caption).foregroundStyle(.secondary)
                         }
                     }.padding(.vertical, 5)
                 }
@@ -66,8 +70,13 @@ import SwiftUI
                     Picker("Модель для новых файлов", selection: $model) {
                         ForEach(Engine.allCases.filter { $0 != .voices }, id: \.self) { Text($0.title).tag($0) }
                     }.labelsHidden().pickerStyle(.menu)
+                    Button(action: addLinks) { Label("Добавить ссылки", systemImage: "link") }
+                        .help("Добавить ссылки (⌘L)")
                     Button(action: addFiles) { Label("Добавить файлы", systemImage: "plus") }
                 }
+            }
+            .sheet(isPresented: $showLinks) {
+                LinkSheet(queue: queue, model: model, folder: folder, input: $linkInput)
             }
             .sheet(isPresented: $showModels) {
                 Catalog(queue: queue, model: $model)
@@ -78,13 +87,25 @@ import SwiftUI
             .onOpenURL { queue.add([$0], model: model, folder: folder) }
             .dropDestination(for: URL.self) { urls, _ in
                 queue.add(urls, model: model, folder: folder)
-                return urls.contains(where: \.isFileURL)
+                let links = urls.filter { $0.scheme == "https" }
+                if !links.isEmpty {
+                    linkInput = links.map(\.absoluteString).joined(separator: "\n")
+                    showLinks = true
+                }
+                return !links.isEmpty || urls.contains(where: \.isFileURL)
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: 0) {
+                    Divider()
+                    QueueFooter(queue: queue)
+                }
             }
             .frame(minWidth: 760, minHeight: 450)
         }
         .defaultSize(width: 960, height: 610)
         .commands {
             CommandGroup(replacing: .newItem) {
+                Button("Добавить ссылки…", action: addLinks).keyboardShortcut("l")
                 Button("Добавить файлы…", action: addFiles).keyboardShortcut("o")
             }
         }
@@ -120,7 +141,7 @@ struct Transcript: View {
             ContentUnavailableView(problem == "Отменено" ? "Задание отменено" : "Ошибка распознавания", systemImage: "exclamationmark.triangle",
                                    description: Text(problem))
         } else if job.running {
-            ProgressView("Распознавание · " + job.model.title)
+            Text(job.model.title).font(.headline)
         } else {
             Text("В очереди")
         }

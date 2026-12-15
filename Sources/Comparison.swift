@@ -7,6 +7,8 @@ import AVFoundation
     @Published var secondary: Engine?
     @Published var checks = [Int: String]()
     @Published var busy = false
+    @Published var activity = WorkStatus(stage: "Сравнение")
+    private var monitor: Task<Void, Never>?
     @Published var error: String?
     @Published var playing: Int?
     @Published var accepted = Set<Int>()
@@ -24,6 +26,7 @@ import AVFoundation
 
     func cancel() {
         if let process, process.isRunning { process.terminate() }
+        monitor?.cancel()
         process = nil
         busy = false
         stopAudio()
@@ -86,8 +89,11 @@ import AVFoundation
         worker.standardError = FileHandle.nullDevice
         do {
             try JSONEncoder().encode(draft).write(to: snapshot, options: .atomic)
+            activity = WorkStatus(stage: premiere != nil ? "Сверка TXT" : model == nil ? "Ожидание Premiere" : "Подготовка аудио")
+            monitor = WorkStatus.observe(worker) { [weak self] value in self?.activity = value }
             try worker.run()
         } catch {
+            monitor?.cancel()
             try? FileManager.default.removeItem(at: snapshot)
             self.error = error.localizedDescription
             return
@@ -102,6 +108,7 @@ import AVFoundation
                 return data
             }.value
             guard worker === process else { return }
+            monitor?.cancel()
             process = nil
             busy = false
             guard worker.terminationStatus == 0,
@@ -238,7 +245,7 @@ struct CompareSheet: View {
                 Text("Сравнение").font(.title2.bold())
                 Spacer()
                 if session.busy {
-                    ProgressView().controlSize(.small)
+                    ActivityLine(status: session.activity)
                     Button("Отменить") { session.cancel() }
                 } else {
                     Menu("Вторая модель") {

@@ -4,3 +4,4 @@ parakeet-mlx==0.8.2
 sherpa-onnx==2.0.4
 soundfile==0.14.0
 imageio-ffmpeg==0.6.0
+requests==2.34.2

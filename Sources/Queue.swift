@@ -19,6 +19,7 @@ struct Job: Identifiable, Codable {
     let source: URL
     let folder: URL
     let model: Engine
+    var remote: LinkChoice?
     var voices: Bool?
     var output: URL?
     var failure: String?
@@ -42,6 +43,8 @@ enum Installation: String {
     @Published var selection = Set<UUID>()
     @Published var warning: String?
     @Published var states: [Engine: Installation] = [:]
+    @Published var activity = WorkStatus(stage: "Подготовка")
+    private var monitor: Task<Void, Never>?
     private var active: Process?
     private var cancelling = false
     private var disabled = false
@@ -116,6 +119,28 @@ enum Installation: String {
         advance()
     }
 
+    func addLinks(_ choices: [LinkChoice], model: Engine, folder: String) {
+        guard !disabled else { return }
+        let directory = folder.isEmpty ? URL.documentsDirectory.appendingPathComponent("MPScribe") : URL(fileURLWithPath: folder)
+        do {
+            try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        } catch {
+            warning = error.localizedDescription
+            return
+        }
+        for choice in choices {
+            let id = UUID()
+            let source = Self.home.appendingPathComponent("media").appendingPathComponent(id.uuidString)
+                .appendingPathComponent(choice.name)
+            let job = Job(id: id, source: source, folder: directory, model: model, remote: choice,
+                          voices: UserDefaults.standard.bool(forKey: "voicesEnabled"))
+            jobs.append(job)
+            selection = [id]
+        }
+        save()
+        advance()
+    }
+
     func remove() {
         jobs.removeAll { selection.contains($0.id) && !$0.running }
         selection = selection.intersection(jobs.map(\.id))
@@ -147,9 +172,21 @@ enum Installation: String {
         save()
         let job = jobs[index]
         let process = worker("transcribe.py", [job.source.path, job.folder.path, job.model.rawValue, job.id.uuidString, job.voices == true ? "1" : "0"])
+        if let remote = job.remote {
+            do {
+                let request = Self.home.appendingPathComponent(job.id.uuidString + ".request")
+                try JSONEncoder().encode(remote).write(to: request, options: .atomic)
+                process.arguments?.append(request.path)
+            } catch {
+                finish(job, 1, error.localizedDescription)
+                return
+            }
+        }
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = pipe
+        activity = WorkStatus(stage: "Подготовка")
+        monitor = WorkStatus.observe(process) { [weak self] value in self?.activity = value }
         active = process
         do {
             try process.run()
@@ -173,6 +210,10 @@ enum Installation: String {
         } else {
             jobs[i].failure = message.isEmpty ? "Не удалось создать TXT" : String(message.suffix(600))
         }
+        if job.remote != nil {
+            try? FileManager.default.removeItem(at: Self.home.appendingPathComponent(job.id.uuidString + ".request"))
+        }
+        monitor?.cancel()
         active = nil
         cancelling = false
         save()

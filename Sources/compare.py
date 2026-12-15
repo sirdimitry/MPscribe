@@ -8,7 +8,7 @@ from bisect import bisect_right
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from transcribe import ffmpeg, recognize
+from transcribe import ffmpeg, recognize, progress
 
 
 def normalized(text):
@@ -79,6 +79,7 @@ def compare(source, engine, draft, index):
         words = recognize(wav, engine)
     if index >= 0:
         return [" ".join(t.strip() for _, _, t in words)]
+    progress("Сопоставление реплик")
     return align_audio(cues, words)
 
 

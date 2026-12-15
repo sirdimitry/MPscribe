@@ -4,7 +4,7 @@
 
 Local audio and video transcription for Apple silicon Macs. Choose a model, drop files into the queue, and read the result in the same window. MPScribe saves a UTF-8 text file beside each recording or in a folder of your choice.
 
-## Alpha 0.4
+## Alpha 0.5
 
 - Queue multiple files with drag and drop or **⌘O**.
 - Choose a model for each batch of files.
@@ -22,6 +22,12 @@ New jobs save a local draft. Export edits as TXT, Markdown with bold speaker nam
 ## Compare transcripts
 
 Compare a draft with a second local model or a timed Premiere Pro TXT export. Review highlighted differences, listen to the original clip, and use another model on just that passage. Accepting a suggestion updates the draft. Check adjacent segments when boundaries differ.
+
+## Public links and folders
+
+Press **⌘L** and paste one public link per line. In a folder, check the recordings you want and review the available download options and sizes before confirming. Yandex Disk previews may include a smaller stream. Google Drive, Mail Cloud and Nextcloud support is experimental. Availability depends on sharing permissions and the provider’s public page.
+
+Linked recordings are cached locally for replay. TXT files go to Documents/MPScribe or your chosen output folder. The status bar shows the current operation and queue counts. A percentage appears when the engine reports measurable progress.
 
 ## Developer build
 
