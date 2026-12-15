@@ -86,8 +86,8 @@ Word sequence similarity across five transcripts of the 8:32 recording. Accuracy
 | Parakeet TDT 0.6B v3 | 67.0% | 71.3% |
 | Whisper large-v3-turbo | 64.5% | 78.8% |
 
-## Adobe Premiere Pro
+## Adobe Speech to Text
 
-Optional Adobe Premiere Pro features require each user to have their own active Creative Cloud subscription that includes Premiere Pro.
+The private MPScribe 0.7 build can connect to **Adobe Speech to Text** through Premiere Pro. Each user needs an **active Adobe Creative Cloud subscription that includes Premiere Pro**. The public 0.6.2 release supports importing Premiere transcripts as TXT files for comparison.
 
 For Russian-language audio and video, MPScribe includes GigaAM v4, a model developed in Russia that handled interviews well in our tests. The original RNN-T variant outputs lowercase text without punctuation. This alpha also configures Whisper for Russian, while Parakeet supports multiple languages.
