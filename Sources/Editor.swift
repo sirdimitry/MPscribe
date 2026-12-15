@@ -4,6 +4,9 @@ import UniformTypeIdentifiers
 struct Editor: View {
     let job: Job
     let url: URL
+    @ObservedObject var queue: JobQueue
+    @StateObject private var comparison = Comparison()
+    @State private var comparing = false
     @State private var draft = Draft()
     @State private var speakerIDs: [String] = []
     @State private var legacy: String?
@@ -39,6 +42,7 @@ struct Editor: View {
                 if error == nil { ProgressView() }
             } else {
                 HStack {
+                    Button("Сравнить") { comparing = true }
                     Toggle("Править", isOn: $editing).toggleStyle(.button)
                     Spacer()
                     Menu("Экспорт") {
@@ -84,6 +88,9 @@ struct Editor: View {
                     }
                 }
             }
+        }
+        .sheet(isPresented: $comparing) {
+            CompareSheet(job: job, draft: $draft, queue: queue, session: comparison)
         }
         .task {
             do {

@@ -4,7 +4,7 @@
 
 Local audio and video transcription for Apple silicon Macs. Choose a model, drop files into the queue, and read the result in the same window. MPScribe saves a UTF-8 text file beside each recording or in a folder of your choice.
 
-## Alpha 0.3
+## Alpha 0.4
 
 - Queue multiple files with drag and drop or **⌘O**.
 - Choose a model for each batch of files.
@@ -18,6 +18,10 @@ The queue persists across launches. You can cancel and retry jobs. After an inte
 Choose GigaAM v4 E2E for punctuation and capitalization. For multi-speaker recordings, enable speaker separation in the model catalog before adding files. Speaker labels are estimates. Review the assignments in the editor and rename a speaker once for the entire recording.
 
 New jobs save a local draft. Export edits as TXT, Markdown with bold speaker names, or SRT with estimated timing. The initial TXT stays as exported until you explicitly replace it. Older jobs retain their TXT viewer.
+
+## Compare transcripts
+
+Compare a draft with a second local model or a timed Premiere Pro TXT export. Review highlighted differences, listen to the original clip, and use another model on just that passage. Accepting a suggestion updates the draft. Check adjacent segments when boundaries differ.
 
 ## Developer build
 
@@ -51,6 +55,6 @@ Word sequence similarity across five transcripts of the 8:32 recording. Accuracy
 
 ## Planned features
 
-Side-by-side comparison, and a standalone DMG are on the [roadmap](ROADMAP.md). Optional Adobe Premiere Pro features will require each user to have their own active Creative Cloud subscription that includes Premiere Pro.
+A standalone DMG is on the [roadmap](ROADMAP.md). Optional Adobe Premiere Pro features require each user to have their own active Creative Cloud subscription that includes Premiere Pro.
 
 For Russian-language audio and video, MPScribe includes GigaAM v4, a model developed in Russia that handled interviews well in our tests. The original RNN-T variant outputs lowercase text without punctuation. This alpha also configures Whisper for Russian, while Parakeet supports multiple languages.

@@ -38,7 +38,7 @@ import SwiftUI
                 Group {
                     if let job = queue.jobs.first(where: { queue.selection.contains($0.id) }) {
                         VStack {
-                            Transcript(job: job).id(job.id)
+                            Transcript(job: job, queue: queue).id(job.id)
                             if job.failure != nil {
                                 Button("Повторить") { queue.retry(job) }
                             } else if job.output == nil {
@@ -112,9 +112,10 @@ func status(_ job: Job) -> String {
 
 struct Transcript: View {
     let job: Job
+    @ObservedObject var queue: JobQueue
     var body: some View {
         if let url = job.output {
-            Editor(job: job, url: url)
+            Editor(job: job, url: url, queue: queue)
         } else if let problem = job.failure {
             ContentUnavailableView(problem == "Отменено" ? "Задание отменено" : "Ошибка распознавания", systemImage: "exclamationmark.triangle",
                                    description: Text(problem))

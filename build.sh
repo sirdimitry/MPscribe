@@ -7,14 +7,17 @@ runtime="$HOME/Library/Application Support/MPScribe/runtime/bin/python"
 ffmpeg=$("$runtime" -c 'from imageio_ffmpeg import get_ffmpeg_exe; print(get_ffmpeg_exe())')
 cp "$ffmpeg" "$app/MacOS/ffmpeg"
 codesign --force --sign - "$app/MacOS/ffmpeg"
-cp Sources/speech.py Sources/models.py Sources/models.json Sources/transcribe.py "$app/Resources/"
+cp Sources/compare.py Sources/speech.py Sources/models.py Sources/models.json Sources/transcribe.py "$app/Resources/"
+if [[ -f build/private-worker/adobe.py ]]; then
+    cp build/private-worker/adobe.py "$app/Resources/"
+fi
 cat > "$app/Info.plist" <<'PLIST'
 <plist version="1.0"><dict>
 <key>CFBundleExecutable</key><string>MPScribe</string>
 <key>CFBundleIdentifier</key><string>local.mpscribe.desktop</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.3.0</string>
-<key>CFBundleVersion</key><string>3</string>
+<key>CFBundleShortVersionString</key><string>0.4.0</string>
+<key>CFBundleVersion</key><string>4</string>
 <key>CFBundleDevelopmentRegion</key><string>ru</string>
 </dict></plist>
 PLIST
