@@ -5,6 +5,8 @@ import subprocess
 from pathlib import Path
 
 os.environ["HF_HUB_OFFLINE"] = "1"
+ffmpeg = Path(__file__).resolve().parents[1] / "MacOS" / "ffmpeg"
+os.environ["PATH"] = str(ffmpeg.parent) + os.pathsep + os.defpath
 import soundfile as sf
 
 
@@ -40,7 +42,7 @@ def recognize(wav, model):
 def export(source, folder, model):
     with tempfile.TemporaryDirectory() as temp:
         wav = Path(temp) / "audio.wav"
-        subprocess.run(["/usr/local/bin/ffmpeg", "-nostdin", "-v", "error", "-i", source,
+        subprocess.run([ffmpeg, "-nostdin", "-v", "error", "-i", source,
                         "-map", "0:a:0", "-ar", "16000", "-ac", "1", "-c:a", "pcm_s16le", wav], check=True)
         parts = recognize(wav, model)
     paragraphs = []

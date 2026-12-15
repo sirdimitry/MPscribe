@@ -5,6 +5,8 @@ import SwiftUI
     @AppStorage("engine") var model = Engine.giga
     @AppStorage("outputDirectory") var folder = ""
 
+    @State private var showModels = false
+
     func addFiles() {
         let panel = NSOpenPanel()
         panel.allowsMultipleSelection = true
@@ -35,7 +37,17 @@ import SwiftUI
             } detail: {
                 Group {
                     if let job = queue.jobs.first(where: { queue.selection.contains($0.id) }) {
-                        Transcript(job: job).id(job.id)
+                        VStack {
+                            Transcript(job: job).id(job.id)
+                            if job.failure != nil {
+                                Button("Повторить") { queue.retry(job) }
+                            } else if job.output == nil {
+                                if job.pending, queue.states[job.model] != .ready {
+                                    Button("Модели · " + (queue.states[job.model]?.rawValue ?? "Проверка")) { showModels = true }
+                                }
+                                Button("Отменить") { queue.cancel(job) }
+                            }
+                        }
                     } else {
                         ContentUnavailableView {
                             Label("Перетащите аудио или видео", systemImage: "waveform")
@@ -48,12 +60,21 @@ import SwiftUI
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .toolbar {
+                    Button(action: { showModels = true }) {
+                        Label("Модели", systemImage: "square.stack.3d.up")
+                    }.help("Модели и загрузки")
                     Picker("Модель для новых файлов", selection: $model) {
                         ForEach(Engine.allCases, id: \.self) { Text($0.title).tag($0) }
                     }.labelsHidden().pickerStyle(.menu)
                     Button(action: addFiles) { Label("Добавить файлы", systemImage: "plus") }
                 }
             }
+            .sheet(isPresented: $showModels) {
+                Catalog(queue: queue, model: $model)
+            }
+            .alert("MPScribe", isPresented: Binding(get: { queue.warning != nil }, set: { if !$0 { queue.warning = nil } })) {
+                Button("OK") { queue.warning = nil }
+            } message: { Text(queue.warning ?? "") }
             .onOpenURL { queue.add([$0], model: model, folder: folder) }
             .dropDestination(for: URL.self) { urls, _ in
                 queue.add(urls, model: model, folder: folder)
@@ -84,6 +105,7 @@ import SwiftUI
 
 func status(_ job: Job) -> String {
     if job.running { return "Распознавание" }
+    if job.failure == "Отменено" { return "Отменено" }
     if job.failure != nil { return "Ошибка" }
     return job.pending ? "В очереди" : "Готово"
 }
@@ -108,7 +130,7 @@ struct Transcript: View {
                 Button("Показать в Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
             }
         } else if let problem = job.failure {
-            ContentUnavailableView("Ошибка распознавания", systemImage: "exclamationmark.triangle",
+            ContentUnavailableView(problem == "Отменено" ? "Задание отменено" : "Ошибка распознавания", systemImage: "exclamationmark.triangle",
                                    description: Text(problem))
         } else if job.running {
             ProgressView("Распознавание · " + job.model.title)

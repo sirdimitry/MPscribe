@@ -1,0 +1,80 @@
+{
+  "giga": {
+    "repo": "AleksTheBorsh/sherpa-onnx-nemo-transducer-gigaam-v4-ru-int8",
+    "revision": "13ba67e04f106aa9d2b04dab2be104531bd29967",
+    "files": {
+      ".gitattributes": {
+        "size": 1519,
+        "sha256": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+      },
+      "bpe.vocab": {
+        "size": 13846,
+        "sha256": "5ca3982bde8942a546cff35e852671827f9fc3591b37d04d4bfeaa4f8dceaf21"
+      },
+      "decoder.onnx": {
+        "size": 4600104,
+        "sha256": "a64fc157c438ade6544dc3962bfecc7d847f5b817822003c68600175317dff6f"
+      },
+      "encoder.int8.onnx": {
+        "size": 239979834,
+        "sha256": "09ecad14170202fcc5d0a27cb17101cc0b6b9d08a12d36d8e992d120962ded74"
+      },
+      "joiner.onnx": {
+        "size": 2713190,
+        "sha256": "84542813b380531245bedb167fd027706035ef3909abaaabaa333648e7c176d7"
+      },
+      "tokens.txt": {
+        "size": 10789,
+        "sha256": "531ead751cc5929eb9dc5876de762c6a428139218ccd13f6eb8e2cc5be362a5e"
+      }
+    }
+  },
+  "whisper": {
+    "repo": "mlx-community/whisper-large-v3-turbo",
+    "revision": "a4aaeec0636e6fef84abdcbe3544cb2bf7e9f6fb",
+    "files": {
+      ".gitattributes": {
+        "size": 1519,
+        "sha256": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+      },
+      "config.json": {
+        "size": 268,
+        "sha256": "b34fc29e4e11e0a25e812775dd67f4dd16fc2c8eb43d28ae25ff7d660ecb6379"
+      },
+      "weights.safetensors": {
+        "size": 1613977612,
+        "sha256": "951ed3fc1203e6a62467abb2144a96ce7eafca8fa77e3704fdb8635ff3e7f8a6"
+      }
+    }
+  },
+  "parakeet": {
+    "repo": "mlx-community/parakeet-tdt-0.6b-v3",
+    "revision": "ed2b7e8c15f9aaa0b5772e2efb986255eaef7e15",
+    "files": {
+      ".gitattributes": {
+        "size": 1519,
+        "sha256": "11ad7efa24975ee4b0c3c3a38ed18737f0658a5f75a0a96787b576a78a023361"
+      },
+      "config.json": {
+        "size": 244093,
+        "sha256": "f320f1292511f34ec47f513755fe20fd01dbfc09a925d42730e66059a6e1ef4c"
+      },
+      "model.safetensors": {
+        "size": 2508288736,
+        "sha256": "05e01c7f396c298cf7d23f61da7b504adeab698f0aaeafd9c82d198625464592"
+      },
+      "tokenizer.model": {
+        "size": 360916,
+        "sha256": "eacec2b0a77f336d4a2ca4a25a7047575d3c2b74de47e997f4c205126ed3135e"
+      },
+      "tokenizer.vocab": {
+        "size": 101024,
+        "sha256": "41130ff456706304a1adec782ccc9e003c4d417e8e324353d281be958cac4e17"
+      },
+      "vocab.txt": {
+        "size": 46772,
+        "sha256": "3cde1409fd78783a79b29ed4d32da57c746993856f7c8263bcb905d2e5839db7"
+      }
+    }
+  }
+}

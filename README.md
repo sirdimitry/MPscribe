@@ -4,30 +4,26 @@
 
 Local audio and video transcription for Apple silicon Macs. Choose a model, drop files into the queue, and read the result in the same window. MPScribe saves a UTF-8 text file beside each recording or in a folder of your choice.
 
-## Alpha 0.1
+## Alpha 0.2
 
 - Queue multiple files with drag and drop or **⌘O**.
 - Choose a model for each batch of files.
 - Open the exported TXT or reveal it in Finder. Repeated exports get numbered filenames.
 - Remove selected waiting or finished tasks with Delete. The source files and exports stay on disk.
 
-The queue lives in memory. Paragraph breaks are approximate.
+The queue persists across launches. You can cancel and retry jobs. After an interrupted transcription, check the export folder before retrying. Paragraph breaks are approximate.
 
 ## Developer build
 
-Requires an Apple silicon Mac, macOS 14 or later, Xcode Command Line Tools, Python 3.12, and FFmpeg at `/usr/local/bin/ffmpeg`. Run these commands from the repository root. Download only the models you plan to use.
+Requires an Apple silicon Mac, macOS 14 or later, Xcode Command Line Tools and uv. Run these commands from the repository root.
 
 ```sh
-python3.12 -m venv benchmarks/.venv
-benchmarks/.venv/bin/python -m pip install -r requirements.txt
-benchmarks/.venv/bin/hf download AleksTheBorsh/sherpa-onnx-nemo-transducer-gigaam-v4-ru-int8 --revision 13ba67e04f106aa9d2b04dab2be104531bd29967 --local-dir benchmarks/models/giga
-benchmarks/.venv/bin/hf download mlx-community/whisper-large-v3-turbo --revision a4aaeec0636e6fef84abdcbe3544cb2bf7e9f6fb --local-dir benchmarks/models/whisper
-benchmarks/.venv/bin/hf download mlx-community/parakeet-tdt-0.6b-v3 --revision ed2b7e8c15f9aaa0b5772e2efb986255eaef7e15 --local-dir benchmarks/models/parakeet
+bash setup.sh
 bash build.sh
 open build/MPScribe.app
 ```
 
-Keep the app in the build directory for this alpha. It uses the local Python environment and model files under benchmarks. Installation downloads dependencies and model weights. Transcription runs offline.
+Download the models you need from the model catalog. Downloads resume automatically and files are verified with SHA-256. The Python runtime, models and queue live in ~/Library/Application Support/MPScribe. The build includes FFmpeg. Transcription runs offline.
 
 ## Local benchmarks
 
@@ -49,6 +45,6 @@ Word sequence similarity across five transcripts of the 8:32 recording. Accuracy
 
 ## Planned features
 
-Model management, speaker separation, side-by-side comparison, and a standalone DMG are on the [roadmap](ROADMAP.md). Optional Adobe Premiere Pro features will require each user to have their own active Creative Cloud subscription that includes Premiere Pro.
+Speaker separation, side-by-side comparison, and a standalone DMG are on the [roadmap](ROADMAP.md). Optional Adobe Premiere Pro features will require each user to have their own active Creative Cloud subscription that includes Premiere Pro.
 
 For Russian-language audio and video, MPScribe includes GigaAM v4, a model developed in Russia that handled interviews well in our tests. The current build produces lowercase text without punctuation. This alpha also configures Whisper for Russian, while Parakeet supports multiple languages.

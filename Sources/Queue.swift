@@ -1,7 +1,7 @@
 import Foundation
 import Combine
 
-enum Engine: String, CaseIterable {
+enum Engine: String, CaseIterable, Codable {
     case giga, whisper, parakeet
     var title: String {
         switch self {
@@ -12,8 +12,8 @@ enum Engine: String, CaseIterable {
     }
 }
 
-struct Job: Identifiable {
-    let id = UUID()
+struct Job: Identifiable, Codable {
+    var id = UUID()
     let source: URL
     let folder: URL
     let model: Engine
@@ -22,62 +22,157 @@ struct Job: Identifiable {
     var running = false
     var pending: Bool { !running && output == nil && failure == nil }
 
-    func execute() throws -> URL {
-        let root = Bundle.main.bundleURL.deletingLastPathComponent()
-            .deletingLastPathComponent().appendingPathComponent("benchmarks")
-        let worker = Process()
-        worker.currentDirectoryURL = root
-        worker.executableURL = root.appendingPathComponent(".venv/bin/python")
-        let script = Bundle.main.resourceURL!.appendingPathComponent("transcribe.py")
-        worker.arguments = [script.path, source.path, folder.path, model.rawValue]
-        let pipe = Pipe()
-        worker.standardOutput = pipe
-        worker.standardError = pipe
-        try worker.run()
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        worker.waitUntilExit()
-        let message = String(decoding: data, as: UTF8.self)
-        guard worker.terminationStatus == 0, let path = message.split(separator: "\n").last,
-              FileManager.default.fileExists(atPath: String(path)) else {
-            throw NSError(domain: "MPScribe", code: 1, userInfo: [
-                NSLocalizedDescriptionKey: message.isEmpty ? "Не удалось создать TXT" : message
-            ])
-        }
-        return URL(fileURLWithPath: String(path))
-    }
+}
+
+enum Installation: String {
+    case checking = "Проверка SHA-256"
+    case absent = "Нужна загрузка"
+    case downloading = "Загрузка и проверка"
+    case ready = "Установлена"
+    case failed = "Ошибка загрузки"
 }
 
 @MainActor final class JobQueue: ObservableObject {
-    @Published var jobs: [Job] = []
+    static let home = URL.applicationSupportDirectory.appendingPathComponent("MPScribe")
+    private let file = home.appendingPathComponent("queue.json")
+    @Published private(set) var jobs: [Job] = []
     @Published var selection = Set<UUID>()
+    @Published var warning: String?
+    @Published var states: [Engine: Installation] = [:]
+    private var active: Process?
+    private var cancelling = false
+    private var disabled = false
+
+    init() {
+        do {
+            try FileManager.default.createDirectory(at: Self.home, withIntermediateDirectories: true)
+            if FileManager.default.fileExists(atPath: file.path) {
+                jobs = try JSONDecoder().decode([Job].self, from: Data(contentsOf: file))
+                for i in jobs.indices where jobs[i].running {
+                    jobs[i].running = false
+                    jobs[i].failure = "Прервано при закрытии. Проверьте папку экспорта перед повтором."
+                }
+                selection = Set(jobs.prefix(1).map(\.id))
+                save()
+            }
+        } catch {
+            disabled = true
+            warning = "Не удалось восстановить очередь. " + error.localizedDescription
+        }
+        for model in Engine.allCases {
+            install(model, check: !UserDefaults.standard.bool(forKey: "download." + model.rawValue))
+        }
+    }
+
+    private func save() {
+        guard !disabled else { return }
+        do {
+            try JSONEncoder().encode(jobs).write(to: file, options: [.atomic])
+        } catch { warning = error.localizedDescription }
+    }
+
+    private func worker(_ script: String, _ arguments: [String]) -> Process {
+        let process = Process()
+        process.currentDirectoryURL = Self.home
+        process.executableURL = Self.home.appendingPathComponent("runtime/bin/python")
+        let path = Bundle.main.resourceURL!.appendingPathComponent(script).path
+        process.arguments = ["-B", path] + arguments
+        return process
+    }
+
+    func install(_ model: Engine, check: Bool = false) {
+        guard states[model] != .downloading, states[model] != .checking else { return }
+        let key = "download." + model.rawValue
+        if !check { UserDefaults.standard.set(true, forKey: key) }
+        states[model] = check ? .checking : .downloading
+        let process = worker("models.py", [model.rawValue, check ? "check" : "install"])
+        process.terminationHandler = { process in
+            Task { @MainActor in
+                let code = process.terminationStatus
+                self.states[model] = code == 0 ? .ready : (check && code == 2 ? .absent : .failed)
+                if code == 0 { UserDefaults.standard.removeObject(forKey: key) }
+                self.advance()
+            }
+        }
+        do { try process.run() }
+        catch {
+            states[model] = .failed
+            warning = "Проверьте установку движка MPScribe. " + error.localizedDescription
+        }
+    }
 
     func add(_ files: [URL], model: Engine, folder: String) {
+        guard !disabled else { return }
         for url in files where url.isFileURL && !url.hasDirectoryPath {
             let directory = folder.isEmpty ? url.deletingLastPathComponent() : URL(fileURLWithPath: folder)
-            jobs.append(Job(source: url, folder: directory, model: model))
-            selection = [jobs.last!.id]
+            let job = Job(source: url, folder: directory, model: model)
+            jobs.append(job)
+            selection = [job.id]
         }
+        save()
         advance()
     }
 
     func remove() {
         jobs.removeAll { selection.contains($0.id) && !$0.running }
         selection = selection.intersection(jobs.map(\.id))
+        save()
+    }
+
+    func cancel(_ job: Job) {
+        guard let i = jobs.firstIndex(where: { $0.id == job.id }) else { return }
+        if jobs[i].running, let active, active.isRunning {
+            cancelling = true
+            active.terminate()
+        } else if jobs[i].pending {
+            jobs[i].failure = "Отменено"
+            save()
+        }
+    }
+
+    func retry(_ job: Job) {
+        guard let i = jobs.firstIndex(where: { $0.id == job.id && $0.failure != nil }) else { return }
+        jobs[i].failure = nil
+        save()
+        advance()
     }
 
     private func advance() {
-        guard !jobs.contains(where: \.running), let index = jobs.firstIndex(where: \.pending) else { return }
+        guard !disabled, active == nil,
+              let index = jobs.firstIndex(where: { $0.pending && states[$0.model] == .ready }) else { return }
         jobs[index].running = true
+        save()
         let job = jobs[index]
-        Task {
-            let result = await Task.detached { Result { try job.execute() } }.value
-            guard let idx = jobs.firstIndex(where: { $0.id == job.id }) else { return }
-            jobs[idx].running = false
-            switch result {
-            case .success(let url): jobs[idx].output = url
-            case .failure(let error): jobs[idx].failure = error.localizedDescription
+        let process = worker("transcribe.py", [job.source.path, job.folder.path, job.model.rawValue])
+        let pipe = Pipe()
+        process.standardOutput = pipe
+        process.standardError = pipe
+        active = process
+        do {
+            try process.run()
+            Task.detached {
+                let data = pipe.fileHandleForReading.readDataToEndOfFile()
+                process.waitUntilExit()
+                let message = String(decoding: data, as: UTF8.self)
+                await self.finish(job, process.terminationStatus, message)
             }
-            advance()
+        } catch { finish(job, 1, error.localizedDescription) }
+    }
+
+    private func finish(_ job: Job, _ code: Int32, _ message: String) {
+        guard let i = jobs.firstIndex(where: { $0.id == job.id }) else { return }
+        jobs[i].running = false
+        if code == 0, let path = message.split(separator: "\n").last,
+           FileManager.default.fileExists(atPath: String(path)) {
+            jobs[i].output = URL(fileURLWithPath: String(path))
+        } else if cancelling {
+            jobs[i].failure = "Отменено"
+        } else {
+            jobs[i].failure = message.isEmpty ? "Не удалось создать TXT" : String(message.suffix(600))
         }
+        active = nil
+        cancelling = false
+        save()
+        advance()
     }
 }
