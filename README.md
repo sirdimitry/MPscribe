@@ -31,12 +31,22 @@ Linked recordings are cached locally for replay. TXT files go to Documents/MPScr
 
 ## Developer build
 
-Requires an Apple silicon Mac, macOS 14 or later, Xcode Command Line Tools and uv. Run these commands from the repository root.
+Requires an Apple silicon Mac, macOS 14 or later, Xcode Command Line Tools and uv. These commands use `~/Documents/MPscribe`. Skip cloning if you already have the project.
 
 ```sh
-bash setup.sh
-bash build.sh
-open build/MPScribe.app
+git clone https://github.com/sirdimitry/MPscribe.git "$HOME/Documents/MPscribe"
+```
+
+Build and launch from any Terminal directory
+
+```sh
+cd "$HOME/Documents/MPscribe" && bash setup.sh && bash build.sh && open build/MPScribe.app
+```
+
+To reopen the built app, run
+
+```sh
+open "$HOME/Documents/MPscribe/build/MPScribe.app"
 ```
 
 Download the models you need from the model catalog. Downloads resume automatically and files are verified with SHA-256. The Python runtime, models and queue live in ~/Library/Application Support/MPScribe. The build includes FFmpeg. Transcription runs offline.

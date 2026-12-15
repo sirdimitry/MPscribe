@@ -31,12 +31,22 @@
 
 ## Сборка для разработчиков
 
-Потребуются Mac с чипом Apple, macOS 14 или новее, Xcode Command Line Tools и uv. Из корня проекта выполните
+Потребуются Mac с чипом Apple, macOS 14 или новее, Xcode Command Line Tools и uv. Команды ниже рассчитаны на папку `~/Documents/MPscribe`. Если проект уже скачан, пропустите клонирование.
 
 ```sh
-bash setup.sh
-bash build.sh
-open build/MPScribe.app
+git clone https://github.com/sirdimitry/MPscribe.git "$HOME/Documents/MPscribe"
+```
+
+Сборка и запуск из любой папки Терминала
+
+```sh
+cd "$HOME/Documents/MPscribe" && bash setup.sh && bash build.sh && open build/MPScribe.app
+```
+
+Для следующих запусков достаточно одной команды
+
+```sh
+open "$HOME/Documents/MPscribe/build/MPScribe.app"
 ```
 
 В окне «Модели» скачайте нужные сборки. Приложение проверяет SHA-256 и продолжает незавершённые загрузки. Движок Python, модели и очередь хранятся в ~/Library/Application Support/MPScribe. FFmpeg входит в сборку. Распознавание работает локально.
