@@ -37,6 +37,18 @@ import SwiftUI
                                 Spacer(minLength: 0)
                                 PlayControl(job: job, queue: queue)
                             }
+                            if job.remote != nil && (job.pending || (job.running && (queue.activity.stage.hasPrefix("Загрузка ·") || ["Подготовка", "Проверка ссылки", "Загрузка"].contains(queue.activity.stage)))) {
+                                let fraction = job.running ? queue.activity.fraction : nil
+                                HStack(spacing: 6) {
+                                    ProgressView(value: fraction ?? 0)
+                                        .tint(queue.selection.contains(job.id) ? Color.primary : Color.blue)
+                                        .accessibilityLabel("Загрузка файла")
+                                    if let fraction {
+                                        Text(fraction, format: .percent.precision(.fractionLength(0)))
+                                            .font(.caption).monospacedDigit()
+                                    }
+                                }
+                            }
                             if playback.current == job.id {
                                 TimelineView(.periodic(from: .now, by: 0.15)) { _ in
                                     let total = playback.duration

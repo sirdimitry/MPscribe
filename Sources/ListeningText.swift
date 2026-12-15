@@ -44,6 +44,28 @@ extension Draft {
     }
 }
 
+final class TranscriptView: NSTextView {
+    var togglePlayback: (() -> Void)?
+
+    var seekAt: ((NSPoint) -> Void)?
+
+    override func mouseDown(with event: NSEvent) {
+        let point = convert(event.locationInWindow, from: nil)
+        super.mouseDown(with: event)
+        if event.clickCount == 1 && selectedRange().length == 0 {
+            seekAt?(point)
+        }
+    }
+
+    override func keyDown(with event: NSEvent) {
+        if event.keyCode == 49, event.modifierFlags.intersection([.command, .option, .control, .shift]).isEmpty {
+            if !event.isARepeat { togglePlayback?() }
+            return
+        }
+        super.keyDown(with: event)
+    }
+}
+
 struct ListeningText: NSViewRepresentable {
     let draft: Draft
     let playback: Playback
@@ -53,11 +75,11 @@ struct ListeningText: NSViewRepresentable {
         var job: Job?
         var playback: Playback?
 
-        @MainActor @objc func clicked(_ click: NSClickGestureRecognizer) {
-            guard let job, let playback, let view = click.view as? NSTextView,
+        @MainActor func clicked(_ location: NSPoint, in view: NSTextView) {
+            guard let job, let playback,
                   let layout = view.layoutManager, let container = view.textContainer,
                   !marks.isEmpty, view.selectedRange().length == 0 else { return }
-            var point = click.location(in: view)
+            var point = location
             point.x -= view.textContainerOrigin.x
             point.y -= view.textContainerOrigin.y
             let glyph = layout.glyphIndex(for: point, in: container)
@@ -65,6 +87,7 @@ struct ListeningText: NSViewRepresentable {
                   layout.lineFragmentUsedRect(forGlyphAt: glyph, effectiveRange: nil).contains(point) else { return }
             let index = layout.characterIndexForGlyph(at: glyph)
             if let mark = marks.first(where: { NSMaxRange($0.range) > index }) ?? marks.last {
+                view.window?.makeFirstResponder(view)
                 playback.seek(job, to: Double(mark.start) / 1000)
             }
         }
@@ -78,17 +101,27 @@ struct ListeningText: NSViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator() }
 
     func makeNSView(context: Context) -> NSScrollView {
-        let scroll = NSTextView.scrollableTextView()
-        let view = scroll.documentView as! NSTextView
+        let scroll = NSScrollView()
+        scroll.hasVerticalScroller = true
+        let view = TranscriptView(frame: scroll.contentView.bounds)
+        view.isVerticallyResizable = true
+        view.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: CGFloat.greatestFiniteMagnitude)
+        view.autoresizingMask = [.width]
+        view.textContainer?.containerSize = NSSize(width: scroll.contentSize.width, height: CGFloat.greatestFiniteMagnitude)
+        view.textContainer?.widthTracksTextView = true
+        scroll.documentView = view
         view.isEditable = false
         view.isSelectable = true
         view.drawsBackground = false
         scroll.drawsBackground = false
         view.textContainerInset = NSSize(width: 24, height: 24)
         let state = context.coordinator
-        let click = NSClickGestureRecognizer(target: state, action: #selector(Coordinator.clicked(_:)))
-        click.delaysPrimaryMouseButtonEvents = false
-        view.addGestureRecognizer(click)
+        view.togglePlayback = { [weak state] in
+            if let job = state?.job { state?.playback?.toggle(job) }
+        }
+        view.seekAt = { [weak state, weak view] point in
+            if let view { state?.clicked(point, in: view) }
+        }
         state.timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { [weak view, weak state] _ in
             MainActor.assumeIsolated {
                 guard let view, let state, let manager = view.layoutManager else { return }

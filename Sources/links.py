@@ -230,6 +230,30 @@ def preview(url):
     return dict(link=url, name=url.split("/")[2][:100] if url.count("/") >= 2 else "Ссылка", variants=[], issue=issue)
 
 
+def download_audio(ffmpeg, url, partial, title, progress):
+    import re
+    # Keep FFmpeg diagnostics (including signed URLs) inside this process.
+    command = [ffmpeg, "-nostdin", "-hide_banner", "-nostats", "-progress", "pipe:2",
+               "-y", "-rw_timeout", "30000000", "-protocol_whitelist", "https,tls,tcp,crypto",
+               "-i", url, "-map", "0:a:0", "-ar", "16000", "-ac", "1", "-f", "wav", partial]
+    duration = elapsed = 0.0
+    with subprocess.Popen(command, stderr=subprocess.PIPE, text=True, errors="replace") as worker:
+        for line in worker.stderr:
+            match = re.match(r"^  Duration: ([0-9]+):([0-9]+):([0-9.]+),", line)
+            if match:
+                h, m, sec = map(float, match.groups())
+                duration = h*3600 + m*60 + sec
+            if line.startswith("out_time_us=") and line[12:].strip().isdigit():
+                elapsed = max(elapsed, int(line[12:]) / 1e6)
+                if duration:
+                    progress("Загрузка · " + title, min(0.99, elapsed / duration))
+                else:
+                    progress(f"Загрузка · {int(elapsed)//60}:{int(elapsed)%60:02d}")
+        if worker.wait():
+            raise LinkError("Ошибка загрузки звуковой дорожки")
+    progress("Загрузка · " + title, 1)
+
+
 def fetch(info, target, progress, ffmpeg):
     if target.is_file():
         return
@@ -247,10 +271,7 @@ def fetch(info, target, progress, ffmpeg):
                 raise LinkError("Размер изменился. Подтвердите загрузку заново.")
             progress("Загрузка · " + title)
             if title.startswith("Видео ") or title == "Только звук":
-                subprocess.run([ffmpeg, "-nostdin", "-v", "error", "-y", "-rw_timeout", "30000000",
-                                "-protocol_whitelist", "https,tls,tcp,crypto", "-i", url,
-                                "-map", "0:a:0", "-ar", "16000", "-ac", "1", "-f", "wav", partial],
-                               check=True, stderr=subprocess.DEVNULL)
+                download_audio(ffmpeg, url, partial, title, progress)
             else:
                 with session.get(url, stream=True, timeout=30, headers={"Accept-Encoding":"identity"}) as response:
                     response.raise_for_status()
@@ -266,8 +287,11 @@ def fetch(info, target, progress, ffmpeg):
                             if size and stream.tell()+len(chunk)>size:
                                 raise LinkError("Источник превысил подтверждённый размер")
                             stream.write(chunk)
-                            if total and time.monotonic()-last > .2:
-                                progress("Загрузка", min(stream.tell()/total, 1))
+                            if time.monotonic()-last > .2:
+                                if total:
+                                    progress("Загрузка", min(stream.tell()/total, 1))
+                                else:
+                                    progress(f"Загрузка · {stream.tell()/1048576:.1f} МБ")
                                 last = time.monotonic()
                     if total and partial.stat().st_size != total:
                         raise LinkError("Файл загружен не полностью")

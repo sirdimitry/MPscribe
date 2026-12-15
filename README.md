@@ -2,6 +2,8 @@
 
 [![Язык — Русский](https://img.shields.io/badge/Язык-Русский-2463EB)](README.ru.md)
 
+**[Download MPScribe 0.6.2 for Mac · DMG](https://github.com/sirdimitry/MPscribe/releases/download/v0.6.2/MPScribe-0.6.2-arm64.dmg)** · [@sirdimitry](https://x.com/sirdimitry)
+
 Local audio and video transcription for Apple silicon Macs. Choose a model, drop files into the queue, and read the result in the same window. MPScribe saves a UTF-8 text file beside each recording or in a folder of your choice.
 
 ![MPScribe](docs/mpscribe.png)
@@ -9,6 +11,7 @@ Local audio and video transcription for Apple silicon Macs. Choose a model, drop
 ## Alpha 0.6
 
 - Queue multiple files with drag and drop or **⌘O**.
+- Click a word to cue the recording without playing it. Press Space in the queue or transcript to play or pause.
 - Choose a model for each batch of files.
 - Open the exported TXT or reveal it in Finder. Repeated exports get numbered filenames.
 - Remove selected waiting or finished tasks with Delete. The source files and exports stay on disk.
@@ -33,7 +36,9 @@ Linked recordings are cached locally for replay. TXT files go to Documents/MPScr
 
 ## Install from a DMG
 
-On Apple Silicon with macOS 14 or later, open the locally built `MPScribe-0.6.1-arm64.dmg`, drag MPScribe into Applications, then launch it there. Download a model from the catalog. Python and FFmpeg are bundled. No Terminal commands are required. The local build has an ad hoc signature and no Apple notarization. Gatekeeper may block launch.
+Requires an Apple Silicon Mac with macOS 14 or later. Open the DMG, drag MPScribe into Applications and launch it there. Download only the models you want from the catalog. Python and FFmpeg are bundled.
+
+**If macOS cannot verify the developer**, the build is ad hoc signed without Apple notarization. If you trust the source, try opening MPScribe once, then go to **System Settings → Privacy & Security**. Scroll to **Security**, click **Open Anyway** next to MPScribe and confirm. The button is available for about an hour. Stop if macOS reports malware or a damaged file. [Apple support](https://support.apple.com/guide/mac-help/mh40616/mac).
 
 ## Developer build
 

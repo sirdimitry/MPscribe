@@ -10,20 +10,18 @@ import AVFoundation
     private var temporary: URL?
     private var decoder: Process?
 
-    var milliseconds: Int { Int((audio?.currentTime ?? 0) * 1000) }
+    var milliseconds: Int { Int((audio?.currentTime ?? pendingTime) * 1000) }
 
     private var pendingTime: Double = 0
     var duration: Double { audio?.duration ?? 0 }
 
     func seek(_ job: Job, to seconds: Double) {
-        if current != job.id { toggle(job) }
+        if current != job.id { prepare(job, autoplay: false) }
         guard current == job.id else { return }
+        pause()
         pendingTime = max(0, seconds)
         if let audio {
             audio.currentTime = min(pendingTime, max(0, duration - 0.05))
-            playing = audio.play()
-        } else {
-            playing = true
         }
     }
 
@@ -49,15 +47,19 @@ import AVFoundation
         if current == job.id {
             if let audio {
                 if playing { pause() } else { playing = audio.play() }
-            } else { stop() }
+            } else { playing.toggle() }
             return
         }
+        prepare(job, autoplay: true)
+    }
+
+    private func prepare(_ job: Job, autoplay: Bool) {
         stop()
         guard job.available else { return }
         let id = token
         current = job.id
         failed = nil
-        playing = true
+        playing = autoplay
         let wav = FileManager.default.temporaryDirectory.appendingPathComponent(id.uuidString + ".wav")
         let process = Process()
         process.executableURL = Bundle.main.executableURL!.deletingLastPathComponent().appendingPathComponent("ffmpeg")
