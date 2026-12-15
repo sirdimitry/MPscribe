@@ -3,6 +3,8 @@ import SwiftUI
 extension Engine {
     var info: String {
         switch self {
+        case .voices: return "Для новых заданий · 45 МБ · медленнее · возможны ошибки"
+        case .e2e: return "RNN-T · Русский · 247 МБ · пунктуация и регистр"
         case .giga: return "RNN-T · Русский · 247 МБ · 6,92 с"
         case .parakeet: return "TDT 0.6B · 25 языков, включая русский · 2,51 ГБ · 10,15 с"
         case .whisper: return "large-v3-turbo · Режим русского языка · 1,61 ГБ · 15,48 с"
@@ -13,6 +15,7 @@ extension Engine {
 struct Catalog: View {
     @ObservedObject var queue: JobQueue
     @Binding var model: Engine
+    @AppStorage("voicesEnabled") var voicesEnabled = false
     @Environment(\.dismiss) var dismiss
 
     var body: some View {
@@ -30,7 +33,9 @@ struct Catalog: View {
                     Spacer()
                     switch state {
                     case .ready:
-                        if model == engine {
+                        if engine == .voices {
+                            Toggle("Разделять", isOn: $voicesEnabled).toggleStyle(.switch)
+                        } else if model == engine {
                             Label("Выбрана", systemImage: "checkmark")
                         } else {
                             Button("Выбрать") { model = engine }

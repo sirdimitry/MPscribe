@@ -64,7 +64,7 @@ def verify_files(folder, model, check_only):
             continue
         if check_only:
             sys.exit(2)
-        url = f"https://huggingface.co/{model['repo']}/resolve/{model['revision']}/{filename}"
+        url = spec.get("url") or f"https://huggingface.co/{model['repo']}/resolve/{model['revision']}/{filename}"
         download(url, target, spec)
 
 

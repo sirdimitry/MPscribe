@@ -76,5 +76,41 @@
         "sha256": "3cde1409fd78783a79b29ed4d32da57c746993856f7c8263bcb905d2e5839db7"
       }
     }
+  },
+  "e2e": {
+    "files": {
+      "gigaam_v4_e2e_rnnt_tokens.txt": {
+        "size": 9982,
+        "sha256": "4af4f59269ff664ea6a55838b12fa0cb5e07bd5e019202b4d38b3fbc9275e923"
+      },
+      "gigaam_v4_e2e_rnnt_decoder.onnx": {
+        "size": 4600129,
+        "sha256": "f665598c4e271dfe1641106751bf895dc02517c4ff98a35a2c2a7f2b6b990e17"
+      },
+      "gigaam_v4_e2e_rnnt_joint.onnx": {
+        "size": 2712897,
+        "sha256": "0d7888efb5cc6a07d04c4bbe9a5fe87951d16abf687bc11fdfb2046cae753228"
+      },
+      "gigaam_v4_e2e_rnnt_encoder_int8.onnx": {
+        "size": 239885452,
+        "sha256": "55a182f536b0c61eb1bb67214600967858ba4646fb68fe3bcb70549029a65ad8"
+      }
+    },
+    "repo": "CaptainBlt/diktum-gigaam-v4-sherpa",
+    "revision": "57edd1e9157dec6a56b5cac3a7c5819f1b1b1704"
+  },
+  "voices": {
+    "files": {
+      "segment.onnx": {
+        "size": 5992913,
+        "sha256": "220ad67ca923bef2fa91f2390c786097bf305bceb5e261d4af67b38e938e1079",
+        "url": "https://huggingface.co/csukuangfj/sherpa-onnx-pyannote-segmentation-3-0/resolve/main/model.onnx"
+      },
+      "embed.onnx": {
+        "size": 39593762,
+        "sha256": "f1ee61be04000b50392a63442e5dd9feaea7e81dddd494d3647cf1c3d88a1498",
+        "url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_eres2net_base_sv_zh-cn_3dspeaker_16k.onnx"
+      }
+    }
   }
 }

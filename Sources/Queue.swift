@@ -2,9 +2,11 @@ import Foundation
 import Combine
 
 enum Engine: String, CaseIterable, Codable {
-    case giga, whisper, parakeet
+    case giga, e2e, whisper, parakeet, voices
     var title: String {
         switch self {
+        case .voices: return "Разделение голосов"
+        case .e2e: return "GigaAM v4 E2E"
         case .giga: return "GigaAM v4"
         case .whisper: return "Whisper Turbo · RU"
         case .parakeet: return "Parakeet v3"
@@ -17,6 +19,7 @@ struct Job: Identifiable, Codable {
     let source: URL
     let folder: URL
     let model: Engine
+    var voices: Bool?
     var output: URL?
     var failure: String?
     var running = false
@@ -105,7 +108,7 @@ enum Installation: String {
         guard !disabled else { return }
         for url in files where url.isFileURL && !url.hasDirectoryPath {
             let directory = folder.isEmpty ? url.deletingLastPathComponent() : URL(fileURLWithPath: folder)
-            let job = Job(source: url, folder: directory, model: model)
+            let job = Job(source: url, folder: directory, model: model, voices: UserDefaults.standard.bool(forKey: "voicesEnabled"))
             jobs.append(job)
             selection = [job.id]
         }
@@ -139,11 +142,11 @@ enum Installation: String {
 
     private func advance() {
         guard !disabled, active == nil,
-              let index = jobs.firstIndex(where: { $0.pending && states[$0.model] == .ready }) else { return }
+              let index = jobs.firstIndex(where: { $0.pending && states[$0.model] == .ready && ($0.voices != true || states[.voices] == .ready) }) else { return }
         jobs[index].running = true
         save()
         let job = jobs[index]
-        let process = worker("transcribe.py", [job.source.path, job.folder.path, job.model.rawValue])
+        let process = worker("transcribe.py", [job.source.path, job.folder.path, job.model.rawValue, job.id.uuidString, job.voices == true ? "1" : "0"])
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = pipe

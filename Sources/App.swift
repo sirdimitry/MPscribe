@@ -42,8 +42,8 @@ import SwiftUI
                             if job.failure != nil {
                                 Button("Повторить") { queue.retry(job) }
                             } else if job.output == nil {
-                                if job.pending, queue.states[job.model] != .ready {
-                                    Button("Модели · " + (queue.states[job.model]?.rawValue ?? "Проверка")) { showModels = true }
+                                if job.pending, let missing = [job.model, job.voices == true ? Engine.voices : job.model].first(where: { queue.states[$0] != .ready }) {
+                                    Button(missing.title + " · " + (queue.states[missing]?.rawValue ?? "Проверка")) { showModels = true }
                                 }
                                 Button("Отменить") { queue.cancel(job) }
                             }
@@ -64,7 +64,7 @@ import SwiftUI
                         Label("Модели", systemImage: "square.stack.3d.up")
                     }.help("Модели и загрузки")
                     Picker("Модель для новых файлов", selection: $model) {
-                        ForEach(Engine.allCases, id: \.self) { Text($0.title).tag($0) }
+                        ForEach(Engine.allCases.filter { $0 != .voices }, id: \.self) { Text($0.title).tag($0) }
                     }.labelsHidden().pickerStyle(.menu)
                     Button(action: addFiles) { Label("Добавить файлы", systemImage: "plus") }
                 }
@@ -112,23 +112,9 @@ func status(_ job: Job) -> String {
 
 struct Transcript: View {
     let job: Job
-    @State private var content = ""
     var body: some View {
         if let url = job.output {
-            ScrollView {
-                Text(content).font(.body).lineSpacing(6).textSelection(.enabled)
-                    .frame(maxWidth: 680, alignment: .leading).padding(32)
-            }
-            .task(id: url) {
-                content = await Task.detached {
-                    do { return try String(contentsOf: url, encoding: .utf8) }
-                    catch { return error.localizedDescription }
-                }.value
-            }
-            .toolbar {
-                Button("Открыть TXT") { NSWorkspace.shared.open(url) }
-                Button("Показать в Finder") { NSWorkspace.shared.activateFileViewerSelecting([url]) }
-            }
+            Editor(job: job, url: url)
         } else if let problem = job.failure {
             ContentUnavailableView(problem == "Отменено" ? "Задание отменено" : "Ошибка распознавания", systemImage: "exclamationmark.triangle",
                                    description: Text(problem))
