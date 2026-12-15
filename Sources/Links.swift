@@ -55,6 +55,7 @@ struct LinkSheet: View {
     let model: Engine
     let folder: String
     @Binding var input: String
+    let inspectPaste: Bool
     @Environment(\.dismiss) var dismiss
     @State private var rows = [LinkPreview]()
     @State private var busy = false
@@ -190,5 +191,6 @@ struct LinkSheet: View {
                 }
             }
         }.padding(24).frame(width: 560)
+        .onAppear { if inspectPaste && rows.isEmpty && !busy { inspect() } }
     }
 }

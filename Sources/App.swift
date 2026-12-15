@@ -7,6 +7,7 @@ import SwiftUI
 
     @State private var showModels = false
     @State private var showLinks = false
+    @State private var inspectPaste = false
     @State private var linkInput = ""
 
     func addLinks() { showLinks = true }
@@ -71,12 +72,17 @@ import SwiftUI
                         ForEach(Engine.allCases.filter { $0 != .voices }, id: \.self) { Text($0.title).tag($0) }
                     }.labelsHidden().pickerStyle(.menu)
                     Button(action: addLinks) { Label("Добавить ссылки", systemImage: "link") }
-                        .help("Добавить ссылки (⌘L)")
+                        .help("Вставить ссылку — ⌘V · Открыть список — ⌘L")
                     Button(action: addFiles) { Label("Добавить файлы", systemImage: "plus") }
                 }
             }
-            .sheet(isPresented: $showLinks) {
-                LinkSheet(queue: queue, model: model, folder: folder, input: $linkInput)
+            .background(LinkPaste { links in
+                linkInput = links
+                inspectPaste = true
+                showLinks = true
+            })
+            .sheet(isPresented: $showLinks, onDismiss: { inspectPaste = false }) {
+                LinkSheet(queue: queue, model: model, folder: folder, input: $linkInput, inspectPaste: inspectPaste)
             }
             .sheet(isPresented: $showModels) {
                 Catalog(queue: queue, model: $model)

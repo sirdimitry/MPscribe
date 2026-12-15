@@ -25,7 +25,7 @@ Compare a draft with a second local model or a timed Premiere Pro TXT export. Re
 
 ## Public links and folders
 
-Press **⌘L** and paste one public link per line. In a folder, check the recordings you want and review the available download options and sizes before confirming. Yandex Disk previews may include a smaller stream. Google Drive, Mail Cloud and Nextcloud support is experimental. Availability depends on sharing permissions and the provider’s public page.
+Paste one or more public links directly into the main window with **⌘V**. Use **⌘L** to enter links manually. In a folder, check the recordings you want and review the available download options and sizes before confirming. Yandex Disk previews may include a smaller stream. Google Drive, Mail Cloud and Nextcloud support is experimental. Availability depends on sharing permissions and the provider’s public page.
 
 Linked recordings are cached locally for replay. TXT files go to Documents/MPScribe or your chosen output folder. The status bar shows the current operation and queue counts. A percentage appears when the engine reports measurable progress.
 
