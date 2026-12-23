@@ -15,14 +15,14 @@ struct WorkStatus: Codable, Equatable {
         var env = worker.environment ?? ProcessInfo.processInfo.environment
         env["MPSCRIBE_PROGRESS"] = path.path
         worker.environment = env
-        return Task {
+        return Task.detached(priority: .utility) {
             defer { try? FileManager.default.removeItem(at: path) }
             var last: WorkStatus?
             while !Task.isCancelled {
                 if let data = try? Data(contentsOf: path),
                    let state = try? JSONDecoder().decode(Self.self, from: data), state != last {
                     last = state
-                    update(state)
+                    if !Task.isCancelled { await update(state) }
                 }
                 do { try await Task.sleep(for: .milliseconds(200)) }
                 catch { break }
@@ -55,7 +55,11 @@ struct QueueFooter: View {
             if let job = queue.jobs.first(where: \.running) {
                 Text(job.source.lastPathComponent).lineLimit(1).truncationMode(.middle)
                 Spacer()
-                ActivityLine(status: queue.activity).layoutPriority(1)
+                ViewThatFits(in: .horizontal) {
+                    ActivityLine(status: queue.activity).fixedSize()
+                    ActivityLine(status: WorkStatus(stage: queue.activity.stage, fraction: queue.activity.fraction)).fixedSize()
+                    Text(queue.activity.stage).lineLimit(1)
+                }.layoutPriority(1)
             } else if let model = Engine.allCases.first(where: { queue.states[$0] == .downloading || queue.states[$0] == .checking }) {
                 Text(model.title)
                 ActivityLine(status: WorkStatus(stage: queue.states[model]?.rawValue ?? "Проверка"))

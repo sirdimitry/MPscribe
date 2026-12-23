@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct LinkPaste: NSViewRepresentable {
+    let files: ([URL]) -> Void
     let receive: (String) -> Void
 
     static func links(_ text: String) -> String? {
@@ -14,6 +15,7 @@ struct LinkPaste: NSViewRepresentable {
 
     final class Host: NSView {
         var monitor: Any?
+        var files: (([URL]) -> Void)?
         var receive: ((String) -> Void)?
 
         override func viewDidMoveToWindow() {
@@ -28,6 +30,11 @@ struct LinkPaste: NSViewRepresentable {
                       event.charactersIgnoringModifiers?.lowercased() == "v" || event.keyCode == 9,
                       (window.firstResponder as? NSTextView)?.isEditable != true else { return event }
                 let board = NSPasteboard.general
+                if let urls = board.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL],
+                   !urls.isEmpty {
+                    self.files?(urls)
+                    return nil
+                }
                 guard let text = board.string(forType: .string) ?? board.string(forType: .URL),
                       let links = LinkPaste.links(text) else { return event }
                 self.receive?(links)
@@ -37,5 +44,5 @@ struct LinkPaste: NSViewRepresentable {
     }
 
     func makeNSView(context: Context) -> Host { Host() }
-    func updateNSView(_ view: Host, context: Context) { view.receive = receive }
+    func updateNSView(_ view: Host, context: Context) { view.files = files; view.receive = receive }
 }

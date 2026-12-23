@@ -70,11 +70,21 @@ enum Installation: String {
         }
     }
 
+    // Keep atomic snapshots in order even if a batch finishes during a write.
+    private let writer = DispatchQueue(label: "MPScribe.queue.writer", qos: .utility)
+
+    func finishWrites() { writer.sync {} }
+
     private func save() {
         guard !disabled else { return }
-        do {
-            try JSONEncoder().encode(jobs).write(to: file, options: [.atomic])
-        } catch { warning = error.localizedDescription }
+        writer.async { [jobs, file, weak self] in
+            do {
+                try JSONEncoder().encode(jobs).write(to: file, options: [.atomic])
+            } catch {
+                let message = error.localizedDescription
+                Task { @MainActor in self?.warning = message }
+            }
+        }
     }
 
     private func worker(_ script: String, _ arguments: [String]) -> Process {
@@ -109,12 +119,18 @@ enum Installation: String {
 
     func add(_ files: [URL], model: Engine, folder: String) {
         guard !disabled else { return }
-        for url in files where url.isFileURL && !url.hasDirectoryPath {
+        let accepted = files.filter { $0.isFileURL && !$0.hasDirectoryPath }.map { url in
             let directory = folder.isEmpty ? url.deletingLastPathComponent() : URL(fileURLWithPath: folder)
             let job = Job(source: url, folder: directory, model: model, voices: UserDefaults.standard.bool(forKey: "voicesEnabled"))
-            jobs.append(job)
-            selection = [job.id]
+            return job
         }
+        enqueue(accepted)
+    }
+
+    private func enqueue(_ accepted: [Job]) {
+        guard let first = accepted.first else { return }
+        jobs.append(contentsOf: accepted)
+        selection = [first.id]
         save()
         advance()
     }
@@ -128,17 +144,15 @@ enum Installation: String {
             warning = error.localizedDescription
             return
         }
-        for choice in choices {
+        let accepted = choices.map { choice in
             let id = UUID()
             let source = Self.home.appendingPathComponent("media").appendingPathComponent(id.uuidString)
                 .appendingPathComponent(choice.name)
             let job = Job(id: id, source: source, folder: directory, model: model, remote: choice,
                           voices: UserDefaults.standard.bool(forKey: "voicesEnabled"))
-            jobs.append(job)
-            selection = [id]
+            return job
         }
-        save()
-        advance()
+        enqueue(accepted)
     }
 
     func remove() {
@@ -186,7 +200,10 @@ enum Installation: String {
         process.standardOutput = pipe
         process.standardError = pipe
         activity = WorkStatus(stage: "Подготовка")
-        monitor = WorkStatus.observe(process) { [weak self] value in self?.activity = value }
+        monitor = WorkStatus.observe(process) { [weak self] value in
+            guard self?.active === process else { return }
+            self?.activity = value
+        }
         active = process
         do {
             try process.run()

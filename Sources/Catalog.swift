@@ -34,7 +34,7 @@ struct Catalog: View {
                     switch state {
                     case .ready:
                         if engine == .voices {
-                            Toggle("Разделять", isOn: $voicesEnabled).toggleStyle(.switch)
+                            Toggle("Разделять", isOn: $voicesEnabled).toggleStyle(.switch).accessibilityLabel("Разделение спикеров")
                         } else if model == engine {
                             Label("Выбрана", systemImage: "checkmark")
                         } else {

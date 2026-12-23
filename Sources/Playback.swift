@@ -125,7 +125,9 @@ struct PlayControl: View {
         }
         .task(id: job.running) {
             while !Task.isCancelled {
-                available = job.available
+                let readable = await Task.detached(priority: .utility) { job.available }.value
+                guard !Task.isCancelled else { return }
+                available = readable
                 do { try await Task.sleep(for: .seconds(job.running ? 0.5 : 3)) }
                 catch { break }
             }

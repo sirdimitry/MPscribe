@@ -25,8 +25,8 @@ cat > "$app/Info.plist" <<'PLIST'
 <key>CFBundleExecutable</key><string>MPScribe</string>
 <key>CFBundleIdentifier</key><string>local.mpscribe.desktop</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleShortVersionString</key><string>0.6.2</string>
-<key>CFBundleVersion</key><string>8</string>
+<key>CFBundleShortVersionString</key><string>0.6.3</string>
+<key>CFBundleVersion</key><string>10</string>
 <key>CFBundleDevelopmentRegion</key><string>ru</string>
 </dict></plist>
 PLIST

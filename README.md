@@ -2,7 +2,7 @@
 
 [![Язык — Русский](https://img.shields.io/badge/Язык-Русский-2463EB)](README.ru.md)
 
-**[Download MPScribe 0.6.2 for Mac · DMG](https://github.com/sirdimitry/MPscribe/releases/download/v0.6.2/MPScribe-0.6.2-arm64.dmg)** · [@sirdimitry](https://x.com/sirdimitry)
+**[Download MPScribe 0.6.3 for Mac · DMG](https://github.com/sirdimitry/MPscribe/releases/download/v0.6.3/MPScribe-0.6.3-arm64.dmg)** · [@sirdimitry](https://x.com/sirdimitry)
 
 Local audio and video transcription for Apple silicon Macs. Choose a model, drop files into the queue, and read the result in the same window. MPScribe saves a UTF-8 text file beside each recording or in a folder of your choice.
 
@@ -20,7 +20,7 @@ The queue persists across launches. You can cancel and retry jobs. After an inte
 
 ## Editing and export
 
-Choose GigaAM v4 E2E for punctuation and capitalization. For multi-speaker recordings, enable speaker separation in the model catalog before adding files. Speaker labels are estimates. Review the assignments in the editor and rename a speaker once for the entire recording.
+Choose GigaAM v4 E2E for punctuation and capitalization. Speaker separation is off by default. Turn it on or off in Settings (⌘,) before adding files. The choice applies to new jobs and is shared with the model catalog. Speaker labels are estimates. Review the assignments in the editor and rename a speaker once for the entire recording.
 
 New jobs save a local draft. Export edits as TXT, Markdown with bold speaker names, or SRT with estimated timing. The initial TXT stays as exported until you explicitly replace it. Older jobs retain their TXT viewer.
 
@@ -88,6 +88,6 @@ Word sequence similarity across five transcripts of the 8:32 recording. Accuracy
 
 ## Adobe Speech to Text
 
-The private MPScribe 0.7 build can connect to **Adobe Speech to Text** through Premiere Pro. Each user needs an **active Adobe Creative Cloud subscription that includes Premiere Pro**. The public 0.6.2 release supports importing Premiere transcripts as TXT files for comparison.
+The private MPScribe 0.7 build can connect to **Adobe Speech to Text** through Premiere Pro. Each user needs an **active Adobe Creative Cloud subscription that includes Premiere Pro**. The public 0.6.3 release supports importing Premiere transcripts as TXT files for comparison.
 
 For Russian-language audio and video, MPScribe includes GigaAM v4, a model developed in Russia that handled interviews well in our tests. The original RNN-T variant outputs lowercase text without punctuation. This alpha also configures Whisper for Russian, while Parakeet supports multiple languages.

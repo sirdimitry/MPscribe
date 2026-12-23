@@ -4,8 +4,10 @@ import SwiftUI
     @StateObject private var playback = Playback()
     @StateObject private var queue = JobQueue()
     @AppStorage("engine") var model = Engine.giga
+    @AppStorage("voicesEnabled") private var voicesEnabled = false
     @AppStorage("outputDirectory") var folder = ""
 
+    @State private var targeting = false
     @State private var showModels = false
     @State private var showLinks = false
     @State private var inspectPaste = false
@@ -25,43 +27,9 @@ import SwiftUI
         Window("MPScribe", id: "main") {
             NavigationSplitView {
                 List(queue.jobs, selection: $queue.selection) { job in
-                    HStack {
-                        if job.running {
-                            Image(systemName: "waveform")
-                        } else {
-                            Image(systemName: job.pending ? "clock" : job.output == nil ? "exclamationmark.triangle" : "checkmark.circle")
-                        }
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack(spacing: 6) {
-                                Text(job.source.lastPathComponent).lineLimit(1).truncationMode(.middle)
-                                Spacer(minLength: 0)
-                                PlayControl(job: job, queue: queue)
-                            }
-                            if job.remote != nil && (job.pending || (job.running && (queue.activity.stage.hasPrefix("Загрузка ·") || ["Подготовка", "Проверка ссылки", "Загрузка"].contains(queue.activity.stage)))) {
-                                let fraction = job.running ? queue.activity.fraction : nil
-                                HStack(spacing: 6) {
-                                    ProgressView(value: fraction ?? 0)
-                                        .tint(queue.selection.contains(job.id) ? Color.primary : Color.blue)
-                                        .accessibilityLabel("Загрузка файла")
-                                    if let fraction {
-                                        Text(fraction, format: .percent.precision(.fractionLength(0)))
-                                            .font(.caption).monospacedDigit()
-                                    }
-                                }
-                            }
-                            if playback.current == job.id {
-                                TimelineView(.periodic(from: .now, by: 0.15)) { _ in
-                                    let total = playback.duration
-                                    let elapsed = Double(playback.milliseconds) / 1000
-                                    ProgressView(value: min(1, elapsed / max(total, 0.001)))
-                                        .tint(queue.selection.contains(job.id) ? Color.primary : Color.blue)
-                                        .accessibilityLabel("Позиция воспроизведения")
-                                }
-                            }
-                            Text(job.model.title + " · " + (job.running ? queue.activity.stage : status(job))).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }.padding(.vertical, 5)
+                    QueueRow(job: job, queue: queue)
                 }
+                .listStyle(.sidebar)
                 .onKeyPress(.space, phases: .down) { press in
                     guard press.modifiers.isEmpty, queue.selection.count == 1,
                           let job = queue.jobs.first(where: { queue.selection.contains($0.id) }),
@@ -71,7 +39,7 @@ import SwiftUI
                 }
                 .onDeleteCommand { queue.remove() }
                 .navigationTitle("Очередь")
-                .navigationSplitViewColumnWidth(min: 220, ideal: 265)
+                .navigationSplitViewColumnWidth(min: 235, ideal: 290)
             } detail: {
                 Group {
                     if let job = queue.jobs.first(where: { queue.selection.contains($0.id) }) {
@@ -90,9 +58,12 @@ import SwiftUI
                         ContentUnavailableView {
                             Label("Перетащите аудио или видео", systemImage: "waveform")
                         } description: {
-                            Text(folder.isEmpty ? "TXT сохранится рядом с записью" : "Папка для TXT — " + folder)
+                            Text(folder.isEmpty ? "TXT сохранится рядом с записью" : "Папка для TXT — " + folder).lineLimit(2).truncationMode(.middle)
                         } actions: {
-                            Button("Выбрать файлы", action: addFiles).buttonStyle(.borderedProminent)
+                            HStack(spacing: 10) {
+                                Button("Выбрать файлы", action: addFiles).buttonStyle(.borderedProminent)
+                                Button("Добавить ссылку", action: addLinks)
+                            }.controlSize(.large)
                         }
                     }
                 }
@@ -113,8 +84,11 @@ import SwiftUI
             .onChange(of: queue.selection) { _, selected in
                 if let id = playback.current, selected != [id] { playback.stop() }
             }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+                queue.finishWrites()
+            }
             .onDisappear { playback.stop() }
-            .background(LinkPaste { links in
+            .background(LinkPaste(files: { queue.add($0, model: model, folder: folder) }) { links in
                 linkInput = links
                 inspectPaste = true
                 showLinks = true
@@ -137,7 +111,8 @@ import SwiftUI
                     showLinks = true
                 }
                 return !links.isEmpty || urls.contains(where: \.isFileURL)
-            }
+            } isTargeted: { targeting = $0 }
+            .overlay { DropHighlight(active: targeting) }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: 0) {
                     Divider()
@@ -155,15 +130,27 @@ import SwiftUI
         }
         Settings {
             Form {
-                Text(folder.isEmpty ? "Сохранять TXT рядом с записью" : folder)
-                Button("Выбрать папку для всех TXT…") {
-                    let panel = NSOpenPanel()
-                    panel.canChooseDirectories = true
-                    panel.canChooseFiles = false
-                    if panel.runModal() == .OK, let url = panel.url { folder = url.path }
+                Section {
+                    Toggle("Разделение спикеров", isOn: $voicesEnabled)
+                        .toggleStyle(.switch)
+                        .accessibilityHint("Для новых записей. Увеличивает время обработки.")
+                } footer: {
+                    Text("Только для новых заданий. Разделение голосов увеличивает время обработки.")
+                        .foregroundStyle(.secondary)
                 }
-                if !folder.isEmpty { Button("Сохранять рядом с записью") { folder = "" } }
-            }.padding(24).frame(width: 440)
+                Section("Экспорт TXT") {
+                    Text(folder.isEmpty ? "Сохранять TXT рядом с записью" : folder)
+                    Button("Выбрать папку для всех TXT…") {
+                        let panel = NSOpenPanel()
+                        panel.canChooseDirectories = true
+                        panel.canChooseFiles = false
+                        if panel.runModal() == .OK, let url = panel.url { folder = url.path }
+                    }
+                    if !folder.isEmpty { Button("Сохранять рядом с записью") { folder = "" } }
+                }
+            }
+            .formStyle(.grouped)
+            .frame(width: 470, height: 310)
         }
     }
 }
@@ -184,10 +171,8 @@ struct Transcript: View {
         } else if let problem = job.failure {
             ContentUnavailableView(problem == "Отменено" ? "Задание отменено" : "Ошибка распознавания", systemImage: "exclamationmark.triangle",
                                    description: Text(problem))
-        } else if job.running {
-            Text(job.model.title).font(.headline)
         } else {
-            Text("В очереди")
+            QueueDetail(job: job, queue: queue)
         }
     }
 }
