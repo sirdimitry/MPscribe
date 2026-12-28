@@ -1,0 +1,9 @@
+Sherpa-ONNX 2.0.4 (Apache-2.0); https://github.com/k2-fsa/sherpa-onnx
+ONNX Runtime (MIT); https://github.com/microsoft/onnxruntime
+Kotlin standard library (Apache-2.0); https://github.com/JetBrains/kotlin
+GigaAM v4 CTC E2E weights, Salute Developers, MIT; https://github.com/salute-developers/GigaAM
+Parakeet TDT 0.6B v3 weighs by NVIDIA, CC BY 4.0, converted to ONNX and quantized by sherpa-onnx project; https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3 ; https://creativecommons.org/licenses/by/4.0/
+Whisper large-v3-turbo weights, OpenAI, MIT; https://github.com/openai/whisper
+All model weights are optional external downloads and not redistributed in the APK. No endorsement implied.
+
+GigaAM v4 CTC E2E export, pinned by Sherpa-ONNX documentation: https://k2-fsa.github.io/sherpa/onnx/pretrained_models/offline-ctc/nemo/gigaam-v4.html

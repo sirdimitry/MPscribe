@@ -2,7 +2,9 @@
 
 [![Язык — Русский](https://img.shields.io/badge/Язык-Русский-2463EB)](README.ru.md)
 
-**[Download MPScribe 0.6.3 for Mac · DMG](https://github.com/sirdimitry/MPscribe/releases/download/v0.6.3/MPScribe-0.6.3-arm64.dmg)** · [@sirdimitry](https://x.com/sirdimitry)
+**[Download MPScribe 0.6.4 for Mac · DMG](https://github.com/sirdimitry/MPscribe/releases/download/v0.6.4/MPScribe-0.6.4-arm64.dmg)** · [@sirdimitry](https://github.com/sirdimitry)
+
+**[Download Android 0.1.3 Preview — APK](https://github.com/sirdimitry/MPscribe/releases/download/v0.6.4/MPScribe-0.1.3.apk)** · [Android source and build instructions](android/README.md)
 
 Local audio and video transcription for Apple silicon Macs. Choose a model, drop files into the queue, and read the result in the same window. MPScribe saves a UTF-8 text file beside each recording or in a folder of your choice.
 

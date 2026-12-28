@@ -2,7 +2,9 @@
 
 [![Language — English](https://img.shields.io/badge/Language-English-2463EB)](README.md)
 
-**[Скачать MPScribe 0.6.3 для Mac · DMG](https://github.com/sirdimitry/MPscribe/releases/download/v0.6.3/MPScribe-0.6.3-arm64.dmg)** · [@sirdimitry](https://x.com/sirdimitry)
+**[Скачать MPScribe 0.6.4 для Mac · DMG](https://github.com/sirdimitry/MPscribe/releases/download/v0.6.4/MPScribe-0.6.4-arm64.dmg)** · [@sirdimitry](https://github.com/sirdimitry)
+
+**[Скачать Android 0.1.3 Preview — APK](https://github.com/sirdimitry/MPscribe/releases/download/v0.6.4/MPScribe-0.1.3.apk)** · [Исходники и инструкция сборки Android](android/README.md)
 
 Локальная расшифровка аудио и видео на Mac с чипом Apple. Выберите модель и перетащите файлы в очередь. Текст появится в том же окне и сохранится в TXT рядом с записью или в выбранной папке.
 
