@@ -123,6 +123,17 @@ import SwiftUI
         }
         .defaultSize(width: 960, height: 610)
         .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("О MPScribe") {
+                    let profile = URL(string: "https://github.com/sirdimitry")!
+                    let credits = NSAttributedString(string: "@sirdimitry", attributes: [
+                        .link: profile,
+                        .foregroundColor: NSColor.linkColor,
+                        .underlineStyle: NSUnderlineStyle.single.rawValue
+                    ])
+                    NSApplication.shared.orderFrontStandardAboutPanel(options: [.credits: credits])
+                }
+            }
             CommandGroup(replacing: .newItem) {
                 Button("Добавить ссылки…", action: addLinks).keyboardShortcut("l")
                 Button("Добавить файлы…", action: addFiles).keyboardShortcut("o")
